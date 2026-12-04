@@ -70,4 +70,14 @@ struct InteropTests {
         )
         #expect(await Effect::Effect.runExit(typed).cause?.firstError?.value == 7)
     }
+
+    @Test("an erased Done reads as Done<Void> or Done<any Sendable> where any Error is expected")
+    func doneAsAnyError() async {
+        let ended = Effect::Effect(erased: CoreEffect::Effect.done(), as: Int.self)
+        let endedError = await Effect::Effect.runExit(ended).cause?.firstError
+        #expect(endedError is Done<Void>)
+        let finished = Effect::Effect(erased: CoreEffect::Effect.done("last"), as: Int.self)
+        let finishedError = await Effect::Effect.runExit(finished).cause?.firstError
+        #expect((finishedError as? Done<any Sendable>)?.value as? String == "last")
+    }
 }
