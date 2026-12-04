@@ -16,6 +16,14 @@ extension Fiber {
         state.withLock { $0.interruptedCause } ?? .empty
     }
 
+    /// Whether the fiber asked to interrupt itself since the last call, which clears it.
+    func takeSelfInterruption() -> Bool {
+        state.withLock { state in
+            defer { state.interruptedItself = false }
+            return state.interruptedItself
+        }
+    }
+
     func addChild(_ child: Fiber) {
         state.withLock { $0.children[child.id] = child }
     }

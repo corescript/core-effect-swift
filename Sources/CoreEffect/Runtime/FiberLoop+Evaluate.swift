@@ -101,7 +101,9 @@ extension FiberLoop {
         } catch {
             return .next(.fail(.defect(error)))
         }
-        if let resumed = suspension.takeIfResumed() { return .next(.evaluate(resumed)) }
+        // A resumption at registration runs in this step, so what the registration claimed
+        // reaches the continuation: no canceller is in place to give it back.
+        if let resumed = suspension.takeIfResumed() { return evaluate(resumed) }
         if let canceller { stack.append(.canceller(canceller)) }
         if let cause = fiber.beginSuspension(suspension, interruptible: interruptible) {
             suspension.resume(.failCause(cause))

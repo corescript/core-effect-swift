@@ -42,7 +42,7 @@ final class FiberLoop {
         var instruction = start
         while true {
             let interruptions = fiber.interruptionCount
-            if interruptions != seenInterruptions {
+            if interruptions != seenInterruptions, noticesInterruption(before: instruction) {
                 seenInterruptions = interruptions
                 if interruptible { instruction = .fail(fiber.interruptedCause) }
             }
@@ -80,6 +80,19 @@ final class FiberLoop {
                 }
             }
         }
+    }
+
+    /// Whether a new interruption takes effect before `instruction`.
+    ///
+    /// A value reaches the frame that receives it first, as in Effect, where a primitive hands
+    /// its result to its continuation in one step that no other fiber can interrupt; otherwise
+    /// an interruption could drop a value already claimed, such as a queue item. Only the
+    /// fiber's own interruption during that step replaces the value, as Effect's deferred
+    /// interrupt does.
+    private func noticesInterruption(before instruction: Instruction) -> Bool {
+        let interruptedItself = fiber.takeSelfInterruption()
+        guard case .succeed = instruction else { return true }
+        return interruptedItself
     }
 
     /// Before a fiber with live children publishes its exit, it becomes uninterruptible,

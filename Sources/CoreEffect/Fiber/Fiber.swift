@@ -25,6 +25,8 @@ public final class Fiber: Sendable {
         var parent: Fiber?
         var children: [Int: Fiber] = [:]
         var interruptedCause: Cause?
+        /// Whether the fiber asked to interrupt itself since its run loop last looked.
+        var interruptedItself = false
         var suspension: (suspension: Suspension, interruptible: Bool)?
     }
 
@@ -79,11 +81,13 @@ public final class Fiber: Sendable {
     /// A fiber suspended interruptibly is resumed with the interruption, which runs the wait's
     /// canceller. A fiber in an uninterruptible region keeps running until the region ends.
     public func interruptSync(as fiberID: Int?) {
+        let fromItself = Fiber.current === self
         let target = state.withLock { state -> (Suspension, Cause)? in
             guard state.exit == nil else { return nil }
             let cause = (state.interruptedCause ?? .empty)
                 .addingInterrupts(from: .interruption(fiberID: fiberID))
             state.interruptedCause = cause
+            state.interruptedItself = state.interruptedItself || fromItself
             interruptions.add(1, ordering: .releasing)
             guard let active = state.suspension, active.interruptible else { return nil }
             return (active.suspension, cause)
