@@ -88,6 +88,8 @@ let package = Package(
             dependencies: ["CartDemoKit", "Effect", "EffectTesting"],
             path: "Examples/CartDemo/Tests"
         ),
+        // The guides' worked examples, verbatim, in the same plain Swift 6 mode as the preview.
+        .testTarget(name: "GuideTests", dependencies: ["Effect", "EffectTesting"]),
         .testTarget(
             name: "CoreEffectTests",
             dependencies: ["CoreEffect", "CoreEffectTesting"],
