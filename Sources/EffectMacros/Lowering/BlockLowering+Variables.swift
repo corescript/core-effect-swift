@@ -144,6 +144,30 @@ extension BlockLowering {
             }
         }
     }
+
+    /// Reports each variable a case pattern binds with `var` that the continuation after the
+    /// `#yield` in its guard uses: the rest of the guard, or the case's statements.
+    func checkGuardedPatternVariables(
+        _ items: [(pattern: PatternSyntax, whereClause: WhereClauseSyntax?)],
+        usedIn statements: some Collection<CodeBlockItemSyntax>
+    ) {
+        for item in items {
+            guard let condition = item.whereClause?.condition, analysis.containsYield(condition)
+            else {
+                continue
+            }
+            let runsFirst = firstYieldArgument(in: Syntax(condition))?.range
+            for binding in variableBindings(in: item.pattern) {
+                for name in boundNames(in: binding)
+                where !crossesContinuation(name, rest: statements)
+                    && (references(name, in: statements)
+                        || references(name, in: [condition], excluding: runsFirst))
+                {
+                    log.report(.patternVariableAcrossYield(name), at: binding)
+                }
+            }
+        }
+    }
 }
 
 /// The part of a statement the lowering evaluates before the statement itself: all of a simple
@@ -162,7 +186,7 @@ private func headExpression(of item: CodeBlockItemSyntax) -> Syntax? {
 }
 
 /// The argument of the `#yield` in `node` that runs first: the innermost of the leftmost.
-private func firstYieldArgument(in node: Syntax) -> ExprSyntax? {
+func firstYieldArgument(in node: Syntax) -> ExprSyntax? {
     let finder = FirstYieldFinder()
     finder.walk(node)
     return finder.argument

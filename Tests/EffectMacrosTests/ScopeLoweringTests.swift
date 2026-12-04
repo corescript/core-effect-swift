@@ -263,4 +263,53 @@ struct ScopeLoweringTests {
                 """#
         )
     }
+
+    @Test("A #yield in a catch guard runs only for the errors its pattern matches")
+    func yieldInCatchGuard() {
+        assertExpansion(
+            #"""
+            let program = #effect {
+                do throws(CartError) {
+                    throw CartError.missing(#yield(nextID()))
+                } catch .missing(let id) where #yield(isKnown(id)) {
+                    return id
+                } catch {
+                    return "unknown"
+                }
+                return "valid"
+            }
+            """#,
+            expandsTo: #"""
+                let program = Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 1) { __scope in
+                    return __scope.catch(failing: CartError.self) { __scope in
+                        let __effect_0 = __scope.lift(__resolveYield(nextID()), { $0 })
+                        return __scope.bind(__effect_0) { __yield_0 in
+                            return __scope.fail(CartError.missing(__yield_0))
+                        }
+                    } handler: { error, __scope in
+                        let __cases_0 = __scope.join {
+                            switch error {
+                            default:
+                                return __scope.succeed(.some("unknown"))
+                            }
+                        }
+                        switch error {
+                        case .missing(let id) where true:
+                            let __effect_1 = __scope.lift(__resolveYield(isKnown(id)), { $0 })
+                            return __scope.bind(__effect_1) { __yield_1 in
+                                guard __yield_1 else {
+                                    return __cases_0()
+                                }
+                                return __scope.succeed(.some(id))
+                            }
+                        default:
+                            return __cases_0()
+                        }
+                    } then: {
+                        fatalError()
+                    }
+                }
+                """#
+        )
+    }
 }

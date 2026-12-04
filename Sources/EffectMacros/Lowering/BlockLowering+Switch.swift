@@ -9,7 +9,7 @@ extension BlockLowering {
         rest: ArraySlice<CodeBlockItemSyntax>,
         _ context: LoweringContext
     ) -> String {
-        let subject = lift(expression.subject, context)
+        let subjectNode = lift(expression.subject, context)
         var prefix = ""
         let tail: ListTail
         if rest.isEmpty {
@@ -28,19 +28,41 @@ extension BlockLowering {
             takesUnlabeledBreak: true
         )
         let caseContext = context.ending(with: tail).targeting(target)
-        var cases: [String] = []
+        var arms: [MatchArm] = []
         for element in expression.cases {
             guard let switchCase = element.as(SwitchCaseSyntax.self) else {
                 log.report(.ifConfigInBlock, at: element)
                 continue
             }
-            let names = boundNames(in: switchCase.label)
+            let items = switchCase.label.as(SwitchCaseLabelSyntax.self)?.caseItems.map { item in
+                (pattern: item.pattern, whereClause: item.whereClause)
+            }
             checkPatternVariables(switchCase.label, usedIn: switchCase.statements)
-            let body = lower(Array(switchCase.statements)[...], caseContext.shadowing(names))
-            let caseLabel = render(switchCase.with(\.statements, []), context)
-            cases.append("\(caseLabel)\n\(body)")
+            checkGuardedPatternVariables(items ?? [], usedIn: switchCase.statements)
+            arms.append(
+                MatchArm(
+                    label: render(switchCase.with(\.statements, []), context),
+                    items: items ?? [],
+                    body: .statements(
+                        switchCase.statements,
+                        names: boundNames(in: switchCase.label)
+                    )
+                )
+            )
         }
-        let code = "switch \(render(subject.node, context)) {\n\(cases.joined(separator: "\n"))\n}"
-        return emitBinds(subject.yields, body: prefix + code, context)
+        var subject = render(subjectNode.node, context)
+        if arms.contains(where: hasYieldingGuard), !subject.allSatisfy(isNameCharacter) {
+            let name = makeJoinName("__subject")
+            prefix += "let \(name) = \(subject)\n"
+            subject = name
+        }
+        let code = lowerArms(arms, subject: subject, caseContext)
+        return emitBinds(subjectNode.yields, body: prefix + code, context)
     }
+}
+
+/// Whether `character` can be part of a name, so a subject made of them is evaluated once
+/// however many `switch` statements match it.
+private func isNameCharacter(_ character: Character) -> Bool {
+    character.isLetter || character.isNumber || character == "_"
 }

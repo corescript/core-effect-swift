@@ -361,4 +361,67 @@ struct BlockDiagnosticTests {
             ]
         )
     }
+
+    @Test("A #yield in the guard of a case with several patterns is an error")
+    func yieldInGuardOfSeveralPatterns() {
+        assertExpansion(
+            #"""
+            let program = #effect {
+                switch kind {
+                case .a, .b where #yield(isOpen()):
+                    return 1
+                default:
+                    return 0
+                }
+            }
+            """#,
+            expandsTo: #"""
+                let program = #effect {
+                    switch kind {
+                    case .a, .b where #yield(isOpen()):
+                        return 1
+                    default:
+                        return 0
+                    }
+                }
+                """#,
+            diagnostics: [diagnostic(.yieldInGuardOfSeveralPatterns, line: 3, column: 17)]
+        )
+    }
+
+    @Test("A case pattern's var used after the #yield in its guard is an error")
+    func patternVariableAcrossGuard() {
+        assertExpansion(
+            #"""
+            let program = #effect {
+                switch kind {
+                case .a(var n) where #yield(isOpen(n)) && n > 0:
+                    return 1
+                case .b(var m) where #yield(isOpen(m)):
+                    m += 1
+                    return m
+                default:
+                    return 0
+                }
+            }
+            """#,
+            expandsTo: #"""
+                let program = #effect {
+                    switch kind {
+                    case .a(var n) where #yield(isOpen(n)) && n > 0:
+                        return 1
+                    case .b(var m) where #yield(isOpen(m)):
+                        m += 1
+                        return m
+                    default:
+                        return 0
+                    }
+                }
+                """#,
+            diagnostics: [
+                diagnostic(.patternVariableAcrossYield("n"), line: 3, column: 17),
+                diagnostic(.patternVariableAcrossYield("m"), line: 5, column: 17),
+            ]
+        )
+    }
 }

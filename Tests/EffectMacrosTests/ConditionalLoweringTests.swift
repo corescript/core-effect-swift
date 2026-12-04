@@ -292,4 +292,75 @@ struct ConditionalLoweringTests {
                 """#
         )
     }
+
+    @Test("A #yield in a case guard runs when its pattern matches; a second switch has the rest")
+    func yieldInCaseGuard() {
+        assertExpansion(
+            #"""
+            let program = #effect {
+                switch next() {
+                case .b:
+                    return 1
+                case .a(let n) where n > 5:
+                    return 2
+                case .a(let n) where #yield(check(n)):
+                    return n
+                case .a(var n) where #yield(check(n + 1)):
+                    return 0
+                case .a:
+                    return 3
+                case .c:
+                    return 4
+                }
+            }
+            """#,
+            expandsTo: #"""
+                let program = Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 1) { __scope in
+                    let __subject_0 = next()
+                    let __cases_1 = __scope.join {
+                        let __cases_2 = __scope.join {
+                            switch __subject_0 {
+                            case .b:
+                                fatalError()
+                            case .a:
+                                return __scope.succeed(3)
+                            case .c:
+                                return __scope.succeed(4)
+                            }
+                        }
+                        switch __subject_0 {
+                        case .b:
+                            fatalError()
+                        case .a(var n) where true:
+                            let __effect_0 = __scope.lift(__resolveYield(check(n + 1)), { $0 })
+                            return __scope.bind(__effect_0) { __yield_0 in
+                                guard __yield_0 else {
+                                    return __cases_2()
+                                }
+                                return __scope.succeed(0)
+                            }
+                        default:
+                            return __cases_2()
+                        }
+                    }
+                    switch __subject_0 {
+                    case .b:
+                        return __scope.succeed(1)
+                    case .a(let n) where n > 5:
+                        return __scope.succeed(2)
+                    case .a(let n) where true:
+                        let __effect_1 = __scope.lift(__resolveYield(check(n)), { $0 })
+                        return __scope.bind(__effect_1) { __yield_1 in
+                            guard __yield_1 else {
+                                return __cases_1()
+                            }
+                            return __scope.succeed(n)
+                        }
+                    default:
+                        return __cases_1()
+                    }
+                }
+                """#
+        )
+    }
 }

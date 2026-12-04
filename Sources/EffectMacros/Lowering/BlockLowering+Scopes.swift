@@ -48,33 +48,47 @@ extension BlockLowering {
         if clauses.count == 1, let clause = clauses.first, clause.catchItems.isEmpty {
             return lower(Array(clause.body.statements)[...], context)
         }
-        var cases: [String] = []
+        var arms: [MatchArm] = []
         var isExhaustive = false
         for clause in clauses {
             let names = clause.catchItems.flatMap { item in
                 item.pattern.map { boundNames(in: $0) } ?? []
             }
-            let body = lower(Array(clause.body.statements)[...], context.shadowing(names))
+            let body = MatchArm.Body.statements(clause.body.statements, names: names)
             if clause.catchItems.isEmpty {
-                cases.append("default:\n\(body)")
+                arms.append(MatchArm(label: "default:", items: [], body: body))
                 isExhaustive = true
                 break
             }
             let items = clause.catchItems.map { item in
-                let pattern = item.pattern.map { render($0, context) } ?? "_"
-                let condition = item.whereClause.map { " " + render($0, context) } ?? ""
-                return pattern + condition
+                (
+                    pattern: item.pattern ?? PatternSyntax(WildcardPatternSyntax()),
+                    whereClause: item.whereClause
+                )
             }
-            cases.append("case \(items.joined(separator: ", ")):\n\(body)")
+            checkGuardedPatternVariables(items, usedIn: clause.body.statements)
+            let rendered = items.map { item in
+                render(item.pattern, context)
+                    + (item.whereClause.map { " " + render($0, context) } ?? "")
+            }
+            arms.append(
+                MatchArm(
+                    label: "case \(rendered.joined(separator: ", ")):",
+                    items: items,
+                    body: body
+                )
+            )
             if catchesEverything(clause) {
                 isExhaustive = true
                 break
             }
         }
         if !isExhaustive {
-            cases.append("default:\nreturn __scope.fail(error)")
+            arms.append(
+                MatchArm(label: "default:", items: [], body: .code("return __scope.fail(error)"))
+            )
         }
-        return "switch error {\n\(cases.joined(separator: "\n"))\n}"
+        return lowerArms(arms, subject: "error", context)
     }
 
     /// A `do` statement without `catch` clauses only scopes its declarations, so its body is a

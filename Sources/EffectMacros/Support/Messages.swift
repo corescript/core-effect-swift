@@ -99,6 +99,14 @@ extension EffectMacroMessage {
         )
     }
 
+    static let yieldInGuardOfSeveralPatterns = Self(
+        "yieldInGuardOfSeveralPatterns",
+        """
+        '#yield' in the 'where' clause of a case with several patterns is not supported; give \
+        the pattern a case of its own
+        """
+    )
+
     static func patternVariableAcrossYield(_ name: String) -> Self {
         Self(
             "patternVariableAcrossYield",
