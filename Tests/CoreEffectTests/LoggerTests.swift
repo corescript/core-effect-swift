@@ -13,11 +13,15 @@ struct LoggerTests {
         return logger.entries
     }
 
+    /// Runs on the virtual clock, as upstream's `it.effect` does, so the span lasts exactly 0 ms.
     @Test("should output logs")
     func outputsLogs() async throws {
-        let entries = try await Self.entries(
+        let logger = TestLogger()
+        _ = try await runTest(
             Effect.logInfo("info", "message").annotateLogs("key", "value").withLogSpan("span")
+                .locally(References.logger, logger as any Logger)
         )
+        let entries = logger.entries
         #expect(entries.count == 1)
         let entry = try #require(entries.first)
         #expect(entry.level == .info)
@@ -25,7 +29,7 @@ struct LoggerTests {
         #expect(entry.annotations["key"] as? String == "value")
         #expect(entry.spans.map(\.label) == ["span"])
         #expect(entry.description.contains(" level=INFO fiber=#\(entry.fiberID) "))
-        #expect(entry.description.contains(" span=0ms") || entry.description.contains(" span=1ms"))
+        #expect(entry.description.contains(" span=0ms"))
     }
 
     @Test("formatLogFmt does not double quote string messages or annotations")
