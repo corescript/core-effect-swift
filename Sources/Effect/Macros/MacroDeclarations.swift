@@ -1,6 +1,5 @@
-// The macros `EffectMacros` implements. A macro cannot be `@_disfavoredOverload`; the overloads
-// resolve without it. A block's closure is `async throws` only so the macro, not the type
-// checker, reports `await` and `try` in a block with their rewrites; the closure never runs.
+// The macros `EffectMacros` implements, other than the effect blocks'. A macro cannot be
+// `@_disfavoredOverload`; the overloads resolve without it.
 
 /// The value of an effect inside an effect block: the block runs `effect` and continues with its
 /// value, or fails as it fails.
@@ -33,78 +32,6 @@ public macro yield<Reference: ReferenceKey>(_ reference: Reference.Type) -> Refe
 @freestanding(expression)
 public macro yield<Service>(_ service: Service.Type) -> Service =
     #externalMacro(module: "EffectMacros", type: "YieldMacro")
-
-/// An effect written as sequential code that cannot fail and needs no services; `#yield` runs
-/// an effect and continues with its value.
-@freestanding(expression)
-public macro effect<Success>(
-    _ name: String? = nil,
-    fileID: StaticString = #fileID,
-    line: UInt = #line,
-    _ body: () async throws -> Success
-) -> Effect<Success, Never, NoRequirements> =
-    #externalMacro(module: "EffectMacros", type: "EffectGenMacro")
-
-/// An effect written as sequential code, failing with `Failure` and needing `Requirements`,
-/// which the context or the `failing:` and `requiring:` arguments give.
-@freestanding(expression)
-public macro effect<Success, Failure: Error, Requirements>(
-    _ name: String? = nil,
-    failing: Failure.Type = Failure.self,
-    requiring: Requirements.Type = Requirements.self,
-    fileID: StaticString = #fileID,
-    line: UInt = #line,
-    _ body: () async throws -> Success
-) -> Effect<Success, Failure, Requirements> =
-    #externalMacro(module: "EffectMacros", type: "EffectGenMacro")
-
-/// An effect written as sequential code that runs in a scope of its own: scoped effects it
-/// yields add their finalizers to that scope, which closes when the block ends.
-@freestanding(expression)
-public macro scoped<Success>(
-    _ name: String? = nil,
-    fileID: StaticString = #fileID,
-    line: UInt = #line,
-    _ body: () async throws -> Success
-) -> Effect<Success, Never, NoRequirements> =
-    #externalMacro(module: "EffectMacros", type: "EffectGenMacro")
-
-/// An effect written as sequential code that runs in a scope of its own, failing with `Failure`
-/// and needing `Requirements`.
-@freestanding(expression)
-public macro scoped<Success, Failure: Error, Requirements>(
-    _ name: String? = nil,
-    failing: Failure.Type = Failure.self,
-    requiring: Requirements.Type = Requirements.self,
-    fileID: StaticString = #fileID,
-    line: UInt = #line,
-    _ body: () async throws -> Success
-) -> Effect<Success, Failure, Requirements> =
-    #externalMacro(module: "EffectMacros", type: "EffectGenMacro")
-
-/// A scoped effect written as sequential code: scoped effects it yields add their finalizers to
-/// the scope it runs in.
-@freestanding(expression)
-public macro scopedEffect<Success>(
-    _ name: String? = nil,
-    fileID: StaticString = #fileID,
-    line: UInt = #line,
-    _ body: () async throws -> Success
-) -> ScopedEffect<Success, Never, NoRequirements> =
-    #externalMacro(module: "EffectMacros", type: "EffectGenMacro")
-
-/// A scoped effect written as sequential code, failing with `Failure` and needing
-/// `Requirements`.
-@freestanding(expression)
-public macro scopedEffect<Success, Failure: Error, Requirements>(
-    _ name: String? = nil,
-    failing: Failure.Type = Failure.self,
-    requiring: Requirements.Type = Requirements.self,
-    fileID: StaticString = #fileID,
-    line: UInt = #line,
-    _ body: () async throws -> Success
-) -> ScopedEffect<Success, Failure, Requirements> =
-    #externalMacro(module: "EffectMacros", type: "EffectGenMacro")
 
 /// Writes a function returning an `Effect` or `ScopedEffect` as an effect block that runs in a
 /// span named `name`, by default `Module::Type.function`.
