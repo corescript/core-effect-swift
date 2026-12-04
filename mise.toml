@@ -57,17 +57,27 @@ alias = "b"
 description = "Build the library for this machine"
 run = "swift build -Xswiftc -warnings-as-errors"
 
+# SwiftPM and xcodebuild share one cache of prebuilt swift-syntax, and two first downloads racing
+# into it fail ("an item with the same name already exists"). Building the macros first fills it,
+# so the tasks that depend on this can then run in parallel.
+[tasks."build:macros"]
+description = "Build the macro plugin, filling the shared prebuilt swift-syntax cache"
+run = "swift build --target EffectMacros -Xswiftc -warnings-as-errors"
+
 [tasks.test]
 alias = "t"
 description = "Run the library's Swift Testing suite on this machine"
+depends = ["build:macros"]
 run = "swift test -Xswiftc -warnings-as-errors"
 
 [tasks."test:consumer"]
 description = "Tag a snapshot v<version> and build and test Consumer/ against it through SwiftPM"
+depends = ["build:macros"]
 run = "swift-verify-consumer"
 
 [tasks."build:platforms"]
 description = "Build the library for every other declared Apple platform at its deployment floor"
+depends = ["build:macros"]
 run = [
     "xcodebuild build -quiet -scheme core-effect-swift-Package -derivedDataPath .build/xcode -destination generic/platform=iOS",
     "xcodebuild build -quiet -scheme core-effect-swift-Package -derivedDataPath .build/xcode -destination generic/platform=tvOS",
@@ -80,6 +90,7 @@ run = [
 # than one product, Xcode names the scheme that builds every target `core-effect-swift-Package`.
 [tasks.docs]
 description = "Build the DocC archive from the documentation comments; a broken symbol link fails"
+depends = ["build:macros"]
 run = "xcodebuild docbuild -quiet -scheme core-effect-swift-Package -derivedDataPath .build/docc -destination generic/platform=macOS OTHER_DOCC_FLAGS=--warnings-as-errors"
 
 [tasks."release:prepare"]
