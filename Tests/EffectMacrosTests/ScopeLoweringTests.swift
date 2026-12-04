@@ -24,14 +24,16 @@ struct ScopeLoweringTests {
             expandsTo: #"""
                 let program = Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 1) { __scope in
                     return __scope.catch { __scope in
-                        return __scope.bind(__resolveYield(load()), { $0 }) { cart in
+                        let __effect_0 = __scope.lift(__resolveYield(load()), { $0 })
+                        return __scope.bind(__effect_0) { cart in
                             print(cart)
                             return __scope.succeed(.none)
                         }
                     } handler: { error, __scope in
                         switch error {
                         case let error as StoreError:
-                            return __scope.bind(__resolveYield(log(error)), { $0 }) { _ in
+                            let __effect_1 = __scope.lift(__resolveYield(log(error)), { $0 })
+                            return __scope.bind(__effect_1) { _ in
                                 return __scope.succeed(.none)
                             }
                         case CartError.empty:
@@ -62,7 +64,8 @@ struct ScopeLoweringTests {
             expandsTo: #"""
                 let program = Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 1) { __scope in
                     return __scope.catch { __scope in
-                        return __scope.bind(__resolveYield(load()), { $0 }) { _ in
+                        let __effect_0 = __scope.lift(__resolveYield(load()), { $0 })
+                        return __scope.bind(__effect_0) { _ in
                             return __scope.succeed(.none)
                         }
                     } handler: { error, __scope in
@@ -93,7 +96,8 @@ struct ScopeLoweringTests {
             expandsTo: #"""
                 let program = Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 1) { __scope in
                     return __scope.catch(failing: CartError.self) { __scope in
-                        return __scope.bind(__resolveYield(load()), { $0 }) { _ in
+                        let __effect_0 = __scope.lift(__resolveYield(load()), { $0 })
+                        return __scope.bind(__effect_0) { _ in
                             return __scope.succeed(.none)
                         }
                     } handler: { error, __scope in
@@ -129,7 +133,8 @@ struct ScopeLoweringTests {
                         return __scope.succeed(1)
                     }
                     do {
-                        return __scope.bind(__resolveYield(load()), { $0 }) { cart in
+                        let __effect_0 = __scope.lift(__resolveYield(load()), { $0 })
+                        return __scope.bind(__effect_0) { cart in
                             print(cart)
                             return __join_0()
                         }
@@ -156,11 +161,13 @@ struct ScopeLoweringTests {
             expandsTo: #"""
                 let program = Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 1) { __scope in
                     return __scope.catch { __scope in
-                        return __scope.bind(__resolveYield(isEmpty()), { $0 }) { __yield_1 in
+                        let __effect_1 = __scope.lift(__resolveYield(isEmpty()), { $0 })
+                        return __scope.bind(__effect_1) { __yield_1 in
                             if __yield_1 {
                                 return __scope.succeed(.none)
                             }
-                            return __scope.bind(__resolveYield(pay()), { $0 }) { _ in
+                            let __effect_0 = __scope.lift(__resolveYield(pay()), { $0 })
+                            return __scope.bind(__effect_0) { _ in
                                 return __scope.succeed(.none)
                             }
                         }
@@ -190,13 +197,16 @@ struct ScopeLoweringTests {
             expandsTo: #"""
                 let program = Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 1) { __scope in
                     return __scope.ensuring { __scope in
-                        return __scope.bind(__resolveYield(open()), { $0 }) { file in
+                        let __effect_0 = __scope.lift(__resolveYield(open()), { $0 })
+                        return __scope.bind(__effect_0) { file in
                             return __scope.ensuring { __scope in
-                                return __scope.bind(__resolveYield(file.read()), { $0 }) { __yield_1 in
+                                let __effect_1 = __scope.lift(__resolveYield(file.read()), { $0 })
+                                return __scope.bind(__effect_1) { __yield_1 in
                                     return __scope.succeed(.some(.some(__yield_1)))
                                 }
                             } finalizer: { __scope in
-                                return __scope.bind(__resolveYield(file.close()), { $0 }) { _ in
+                                let __effect_2 = __scope.lift(__resolveYield(file.close()), { $0 })
+                                return __scope.bind(__effect_2) { _ in
                                     return __scope.succeed(())
                                 }
                             } then: {
@@ -233,7 +243,8 @@ struct ScopeLoweringTests {
                 let program = Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 1) { __scope in
                     return __scope.forEach(ids) { id, __scope in
                         return __scope.catch { __scope in
-                            return __scope.bind(__resolveYield(matches(id)), { $0 }) { __yield_0 in
+                            let __effect_0 = __scope.lift(__resolveYield(matches(id)), { $0 })
+                            return __scope.bind(__effect_0) { __yield_0 in
                                 if __yield_0 {
                                     return __scope.succeed(.some(.return(id)))
                                 } else {

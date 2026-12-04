@@ -2,46 +2,13 @@
 
 import CoreEffect
 
-extension Effect where Failure == Never, Requirements == NoRequirements {
+extension Effect {
     /// The effect of an `#effect` block or `@EffectFn` body; code that `EffectMacros` generates
     /// calls it.
     ///
     /// Each run calls `body` with a fresh scope and runs the effect it returns, so a block re-runs
     /// from its first statement every time the effect runs. With a non-nil `name`, the effect
     /// runs in a span of that name annotated with `fileID` and `line`.
-    public static func __gen(
-        name: String?,
-        fileID: StaticString,
-        line: UInt,
-        _ body: @escaping @Sendable (__EffectGenScope<Success, Never, NoRequirements>) -> Effect
-    ) -> Effect {
-        Effect(
-            raw: GenRuntime<Success>.block(name: name, fileID: fileID, line: line) {
-                body(.init()).raw
-            }
-        )
-    }
-
-    /// The effect of a `#scoped` block, which opens a scope each time it runs.
-    ///
-    /// Each run runs the scoped effect `body` builds in the new scope, then closes the scope with
-    /// the effect's exit.
-    public static func __scopedGen(
-        name: String?,
-        fileID: StaticString,
-        line: UInt,
-        _ body:
-            @escaping @Sendable (__ScopedEffectGenScope<Success, Never, NoRequirements>)
-            -> ScopedEffect<Success, Never, NoRequirements>
-    ) -> Effect {
-        Effect.scoped(ScopedEffect.__gen(name: name, fileID: fileID, line: line, body))
-    }
-}
-
-extension Effect {
-    /// The effect of an `#effect` block or `@EffectFn` body for any failure and requirements;
-    /// code that `EffectMacros` generates calls it.
-    @_disfavoredOverload
     public static func __gen(
         name: String?,
         fileID: StaticString,
@@ -55,8 +22,10 @@ extension Effect {
         )
     }
 
-    /// The effect of a `#scoped` block for any failure and requirements.
-    @_disfavoredOverload
+    /// The effect of a `#scoped` block, which opens a scope each time it runs.
+    ///
+    /// Each run runs the scoped effect `body` builds in the new scope, then closes the scope with
+    /// the effect's exit.
     public static func __scopedGen(
         name: String?,
         fileID: StaticString,
@@ -79,21 +48,33 @@ public struct __EffectGenScope<Success, Failure: Error, Requirements>: Sendable 
     /// The effect type of the block's continuations.
     public typealias Continuation = Effect<Success, Failure, Requirements>
 
-    /// Runs `effect`, then `next` with its value; `proof` is never called, and `{ $0 }`
-    /// type-checks only when the block's requirements include the effect's.
-    public func bind<Value, EffectRequirements>(
+    /// The block's failure type, which a nested block that names no failure fails with.
+    public var failureType: Failure.Type { Failure.self }
+
+    /// The block's requirements, which a nested block that names none requires.
+    public var requirementsType: Requirements.Type { Requirements.self }
+
+    /// `effect` as an effect of the block's failure and requirements; `proof` is never called,
+    /// and `{ $0 }` type-checks only when the block's requirements include the effect's.
+    public func lift<Value, EffectRequirements>(
         _ effect: Effect<Value, Failure, EffectRequirements>,
-        _ proof: (Requirements) -> EffectRequirements,
-        _ next: @escaping @Sendable (Value) -> Continuation
-    ) -> Continuation {
-        Effect(raw: GenRuntime<Success>.bind(effect.raw) { next($0).raw })
+        _ proof: (Requirements) -> EffectRequirements
+    ) -> Effect<Value, Failure, Requirements> {
+        Effect<Value, Failure, Requirements>(raw: effect.raw)
     }
 
-    /// `bind` for an effect that cannot fail.
+    /// `lift` for an effect that cannot fail.
     @_disfavoredOverload
-    public func bind<Value, EffectRequirements>(
+    public func lift<Value, EffectRequirements>(
         _ effect: Effect<Value, Never, EffectRequirements>,
-        _ proof: (Requirements) -> EffectRequirements,
+        _ proof: (Requirements) -> EffectRequirements
+    ) -> Effect<Value, Failure, Requirements> {
+        Effect<Value, Failure, Requirements>(raw: effect.raw)
+    }
+
+    /// Runs `effect`, a `#yield` that `lift` checked, then `next` with its value.
+    public func bind<Value>(
+        _ effect: Effect<Value, Failure, Requirements>,
         _ next: @escaping @Sendable (Value) -> Continuation
     ) -> Continuation {
         Effect(raw: GenRuntime<Success>.bind(effect.raw) { next($0).raw })
@@ -227,22 +208,20 @@ public struct __EffectGenScope<Success, Failure: Error, Requirements>: Sendable 
 }
 
 extension __EffectGenScope where Failure == any Error {
-    /// `bind` for an effect that cannot fail, in a block that fails with `any Error`.
-    public func bind<Value, EffectRequirements>(
+    /// `lift` for an effect that cannot fail, in a block that fails with `any Error`.
+    public func lift<Value, EffectRequirements>(
         _ effect: Effect<Value, Never, EffectRequirements>,
-        _ proof: (Requirements) -> EffectRequirements,
-        _ next: @escaping @Sendable (Value) -> Continuation
-    ) -> Continuation {
-        Effect(raw: GenRuntime<Success>.bind(effect.raw) { next($0).raw })
+        _ proof: (Requirements) -> EffectRequirements
+    ) -> Effect<Value, Failure, Requirements> {
+        Effect<Value, Failure, Requirements>(raw: effect.raw)
     }
 
-    /// `bind` for an effect with any failure, widened to `any Error`.
+    /// `lift` for an effect with any failure, widened to `any Error`.
     @_disfavoredOverload
-    public func bind<Value, EffectFailure: Error, EffectRequirements>(
+    public func lift<Value, EffectFailure: Error, EffectRequirements>(
         _ effect: Effect<Value, EffectFailure, EffectRequirements>,
-        _ proof: (Requirements) -> EffectRequirements,
-        _ next: @escaping @Sendable (Value) -> Continuation
-    ) -> Continuation {
-        Effect(raw: GenRuntime<Success>.bind(effect.raw) { next($0).raw })
+        _ proof: (Requirements) -> EffectRequirements
+    ) -> Effect<Value, Failure, Requirements> {
+        Effect<Value, Failure, Requirements>(raw: effect.raw)
     }
 }

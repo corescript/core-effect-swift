@@ -4,7 +4,8 @@ import SwiftSyntaxBuilder
 /// Lowers the statements of one effect block into a chain of continuations over `__scope`.
 ///
 /// Every lowered statement list is code that returns the effect running the rest of the
-/// program: a `#yield` becomes `return __scope.bind(…) { value in <the rest> }`, `return` becomes
+/// program: a `#yield` becomes `let __effect_N = __scope.lift(…)` followed by
+/// `return __scope.bind(__effect_N) { value in <the rest> }`, `return` becomes
 /// `return __scope.succeed(…)`, and statements without effects stay as they are.
 final class BlockLowering {
     /// Lowers an effect block nested in this one, reporting into the log it is given.
@@ -126,18 +127,25 @@ final class BlockLowering {
             return LiftedNode(yields: [], node: Syntax(node))
         }
         log = YieldOrderChecker.check(node, log: log)
-        let lifter = YieldLifter { [unowned self] in
-            defer { temporaryCount += 1 }
-            return "__yield_\(temporaryCount)"
-        }
+        let lifter = YieldLifter { [unowned self] in makeYieldIndex() }
         let rewritten = lifter.rewrite(node)
         return LiftedNode(yields: lifter.yields, node: rewritten)
     }
 
+    /// A fresh index for the temporary and the effect of a lifted `#yield`.
+    func makeYieldIndex() -> Int {
+        defer { temporaryCount += 1 }
+        return temporaryCount
+    }
+
     /// `body` run after each of `yields` in turn, each bound to its temporary, or the last one to
     /// `finalParameter` when given.
+    ///
+    /// Each yielded effect is a statement of its own, so Swift type-checks it, and the
+    /// continuation after it, once its own types are known rather than as part of one expression
+    /// spanning the rest of the block.
     func emitBinds(
-        _ yields: [LiftedYield],
+        _ yields: some Collection<LiftedYield>,
         finalParameter: String? = nil,
         body: String,
         _ context: LoweringContext
@@ -146,10 +154,20 @@ final class BlockLowering {
         for (index, lifted) in yields.enumerated().reversed() {
             let isLast = index == yields.count - 1
             let parameter = isLast ? finalParameter ?? lifted.temporary : lifted.temporary
-            let effect = "__resolveYield(\(render(lifted.argument, context)))"
-            code = "return __scope.bind(\(effect), { $0 }) { \(parameter) in\n\(code)\n}"
+            code = """
+                let \(lifted.effect) = \(liftCode(lifted, context))
+                return __scope.bind(\(lifted.effect)) { \(parameter) in
+                \(code)
+                }
+                """
         }
         return code
+    }
+
+    /// `__scope.lift(…)` of the effect `lifted` yields, which type-checks only when the block can
+    /// yield it: its failure converts to the block's, and the block's requirements include its.
+    func liftCode(_ lifted: LiftedYield, _ context: LoweringContext) -> String {
+        "__scope.lift(__resolveYield(\(render(lifted.argument, context))), { $0 })"
     }
 
     /// The source of `node` with its boxed variables read through their boxes and its nested

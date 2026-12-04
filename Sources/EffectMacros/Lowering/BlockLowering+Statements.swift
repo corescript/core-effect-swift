@@ -12,8 +12,8 @@ extension BlockLowering {
             !Statement(item).node.is(ExprSyntax.self)
         {
             let lifted = lift(argument, context)
-            let yields = lifted.yields + [LiftedYield(temporary: "_", argument: lifted.expression)]
-            return emitBinds(yields, body: next, context)
+            let statement = LiftedYield(index: makeYieldIndex(), argument: lifted.expression)
+            return emitBinds(lifted.yields + [statement], finalParameter: "_", body: next, context)
         }
         let lifted = lift(item, context)
         let text = lifted.node.trimmedDescription
@@ -24,17 +24,38 @@ extension BlockLowering {
     }
 
     func lowerImplicitReturn(_ value: ExprSyntax, _ context: LoweringContext) -> String {
-        let lifted = lift(value, context)
-        let result = context.wrapping(render(lifted.node, context), from: 0)
-        return emitBinds(lifted.yields, body: succeedCode(result), context)
+        lowerReturnValue(value, context)
     }
 
     func lowerReturn(_ statement: ReturnStmtSyntax, _ context: LoweringContext) -> String {
         guard let expression = statement.expression else {
             return succeedCode(context.wrapping("()", from: 0))
         }
-        let lifted = lift(expression, context)
-        let result = context.wrapping(render(lifted.node, context), from: 0)
+        return lowerReturnValue(expression, context)
+    }
+
+    private func lowerReturnValue(_ value: ExprSyntax, _ context: LoweringContext) -> String {
+        emitValue(lift(value, context), wrap: { context.wrapping($0, from: 0) }, context)
+    }
+
+    /// The code that ends a scope with the value of `lifted`, wrapped by `wrap` to leave the
+    /// scopes inside the block's.
+    ///
+    /// When the value is the result of its last `#yield` and needs no wrapping, that effect ends
+    /// the scope itself: a continuation would only pass its value on, and one whose parameter is
+    /// `Never` draws a "will never be executed" warning.
+    func emitValue(
+        _ lifted: LiftedNode,
+        wrap: (String) -> String,
+        _ context: LoweringContext
+    ) -> String {
+        if let last = lifted.yields.last, lifted.node.trimmedDescription == last.temporary,
+            wrap(last.temporary) == last.temporary
+        {
+            let tail = "return \(liftCode(last, context))"
+            return emitBinds(lifted.yields.dropLast(), body: tail, context)
+        }
+        let result = wrap(render(lifted.node, context))
         return emitBinds(lifted.yields, body: succeedCode(result), context)
     }
 

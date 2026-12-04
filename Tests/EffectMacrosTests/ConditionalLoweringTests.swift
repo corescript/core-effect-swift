@@ -19,9 +19,11 @@ struct ConditionalLoweringTests {
             """#,
             expandsTo: #"""
                 let program = Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 1) { __scope in
-                    return __scope.bind(__resolveYield(find(id)), { $0 }) { __yield_0 in
+                    let __effect_0 = __scope.lift(__resolveYield(find(id)), { $0 })
+                    return __scope.bind(__effect_0) { __yield_0 in
                         guard let cart = __yield_0 else {
-                            return __scope.bind(__resolveYield(log("missing")), { $0 }) { _ in
+                            let __effect_1 = __scope.lift(__resolveYield(log("missing")), { $0 })
+                            return __scope.bind(__effect_1) { _ in
                                 return __scope.fail(CartError.notFound)
                             }
                         }
@@ -48,7 +50,8 @@ struct ConditionalLoweringTests {
                     guard let cart = cached else {
                         return __scope.succeed(nil)
                     }
-                    return __scope.bind(__resolveYield(blockedID()), { $0 }) { __yield_0 in
+                    let __effect_0 = __scope.lift(__resolveYield(blockedID()), { $0 })
+                    return __scope.bind(__effect_0) { __yield_0 in
                         guard cart.id != __yield_0 else {
                             return __scope.succeed(nil)
                         }
@@ -73,11 +76,10 @@ struct ConditionalLoweringTests {
             """#,
             expandsTo: #"""
                 let program = Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 1) { __scope in
-                    return __scope.bind(__resolveYield(isMember()), { $0 }) { __yield_0 in
+                    let __effect_0 = __scope.lift(__resolveYield(isMember()), { $0 })
+                    return __scope.bind(__effect_0) { __yield_0 in
                         if __yield_0 {
-                            return __scope.bind(__resolveYield(memberPrice()), { $0 }) { __yield_1 in
-                                return __scope.succeed(__yield_1)
-                            }
+                            return __scope.lift(__resolveYield(memberPrice()), { $0 })
                         } else {
                             return __scope.succeed(10)
                         }
@@ -103,12 +105,14 @@ struct ConditionalLoweringTests {
             """#,
             expandsTo: #"""
                 let program = Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 1) { __scope in
-                    return __scope.bind(__resolveYield(basePrice()), { $0 }) { price in
+                    let __effect_0 = __scope.lift(__resolveYield(basePrice()), { $0 })
+                    return __scope.bind(__effect_0) { price in
                         let __join_0 = __scope.join {
                             return __scope.succeed(price)
                         }
                         if price > 100 {
-                            return __scope.bind(__resolveYield(log("expensive")), { $0 }) { _ in
+                            let __effect_1 = __scope.lift(__resolveYield(log("expensive")), { $0 })
+                            return __scope.bind(__effect_1) { _ in
                                 return __join_0()
                             }
                         } else {
@@ -135,13 +139,12 @@ struct ConditionalLoweringTests {
             """#,
             expandsTo: #"""
                 let program = Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 1) { __scope in
-                    return __scope.bind(__resolveYield(find()), { $0 }) { cart in
+                    let __effect_0 = __scope.lift(__resolveYield(find()), { $0 })
+                    return __scope.bind(__effect_0) { cart in
                         if cart.isEmpty {
                             return __scope.succeed(0)
                         }
-                        return __scope.bind(__resolveYield(total(cart)), { $0 }) { __yield_1 in
-                            return __scope.succeed(__yield_1)
-                        }
+                        return __scope.lift(__resolveYield(total(cart)), { $0 })
                     }
                 }
                 """#
@@ -167,18 +170,18 @@ struct ConditionalLoweringTests {
                         return __scope.succeed(empty)
                     }
                     let __else_1 = __scope.join {
-                        return __scope.bind(__resolveYield(canLoad()), { $0 }) { __yield_0 in
+                        let __effect_0 = __scope.lift(__resolveYield(canLoad()), { $0 })
+                        return __scope.bind(__effect_0) { __yield_0 in
                             if __yield_0 {
-                                return __scope.bind(__resolveYield(load()), { $0 }) { __yield_1 in
-                                    return __scope.succeed(__yield_1)
-                                }
+                                return __scope.lift(__resolveYield(load()), { $0 })
                             } else {
                                 return __join_0()
                             }
                         }
                     }
                     if let cart = cached {
-                        return __scope.bind(__resolveYield(isValid(cart)), { $0 }) { __yield_2 in
+                        let __effect_2 = __scope.lift(__resolveYield(isValid(cart)), { $0 })
+                        return __scope.bind(__effect_2) { __yield_2 in
                             if __yield_2 {
                                 return __scope.succeed(cart)
                             } else {
@@ -204,9 +207,7 @@ struct ConditionalLoweringTests {
             expandsTo: #"""
                 let program = Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 1) { __scope in
                     if flag {
-                        return __scope.bind(__resolveYield(load()), { $0 }) { __yield_0 in
-                            return __scope.succeed(__yield_0)
-                        }
+                        return __scope.lift(__resolveYield(load()), { $0 })
                     } else {
                         return __scope.succeed(0)
                     }
@@ -237,13 +238,15 @@ struct ConditionalLoweringTests {
             expandsTo: #"""
                 let program = Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 1) { __scope in
                     let __box_label = __FiberBox("")
-                    return __scope.bind(__resolveYield(status()), { $0 }) { __yield_0 in
+                    let __effect_0 = __scope.lift(__resolveYield(status()), { $0 })
+                    return __scope.bind(__effect_0) { __yield_0 in
                         let __join_0 = __scope.join {
                             return __scope.succeed(__box_label.value)
                         }
                         switch __yield_0 {
                         case .open:
-                            return __scope.bind(__resolveYield(describe()), { $0 }) { __yield_1 in
+                            let __effect_1 = __scope.lift(__resolveYield(describe()), { $0 })
+                            return __scope.bind(__effect_1) { __yield_1 in
                                 __box_label.value = __yield_1
                                 return __join_0()
                             }
@@ -276,14 +279,13 @@ struct ConditionalLoweringTests {
             """#,
             expandsTo: #"""
                 let program = Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 1) { __scope in
-                    return __scope.bind(__resolveYield(status()), { $0 }) { __yield_0 in
+                    let __effect_0 = __scope.lift(__resolveYield(status()), { $0 })
+                    return __scope.bind(__effect_0) { __yield_0 in
                         switch __yield_0 {
                         case .open:
                             return __scope.succeed(1)
                         default:
-                            return __scope.bind(__resolveYield(fallback()), { $0 }) { __yield_1 in
-                                return __scope.succeed(__yield_1)
-                            }
+                            return __scope.lift(__resolveYield(fallback()), { $0 })
                         }
                     }
                 }

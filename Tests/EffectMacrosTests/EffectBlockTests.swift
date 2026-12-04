@@ -18,9 +18,12 @@ struct EffectBlockTests {
             """#,
             expandsTo: #"""
                 let program = Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 1) { __scope in
-                    return __scope.bind(__resolveYield(CartStore.self), { $0 }) { store in
-                        return __scope.bind(__resolveYield(log("loading")), { $0 }) { _ in
-                            return __scope.bind(__resolveYield(store.warm()), { $0 }) { _ in
+                    let __effect_0 = __scope.lift(__resolveYield(CartStore.self), { $0 })
+                    return __scope.bind(__effect_0) { store in
+                        let __effect_2 = __scope.lift(__resolveYield(log("loading")), { $0 })
+                        return __scope.bind(__effect_2) { _ in
+                            let __effect_1 = __scope.lift(__resolveYield(store.warm()), { $0 })
+                            return __scope.bind(__effect_1) { _ in
                                 return __scope.succeed(store)
                             }
                         }
@@ -41,9 +44,12 @@ struct EffectBlockTests {
             """#,
             expandsTo: #"""
                 let program = Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 1) { __scope in
-                    return __scope.bind(__resolveYield(first()), { $0 }) { __yield_0 in
-                        return __scope.bind(__resolveYield(second()), { $0 }) { __yield_1 in
-                            return __scope.bind(__resolveYield(add(__yield_0, __yield_1)), { $0 }) { total in
+                    let __effect_1 = __scope.lift(__resolveYield(first()), { $0 })
+                    return __scope.bind(__effect_1) { __yield_1 in
+                        let __effect_2 = __scope.lift(__resolveYield(second()), { $0 })
+                        return __scope.bind(__effect_2) { __yield_2 in
+                            let __effect_0 = __scope.lift(__resolveYield(add(__yield_1, __yield_2)), { $0 })
+                            return __scope.bind(__effect_0) { total in
                                 return __scope.succeed(total)
                             }
                         }
@@ -66,9 +72,7 @@ struct EffectBlockTests {
                     return __scope.succeed(40 + 2)
                 }
                 let loaded = Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 2) { __scope in
-                    return __scope.bind(__resolveYield(load()), { $0 }) { __yield_0 in
-                        return __scope.succeed(__yield_0)
-                    }
+                    return __scope.lift(__resolveYield(load()), { $0 })
                 }
                 let nothing = Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 3) { __scope in
                     return __scope.succeed(())
@@ -91,7 +95,8 @@ struct EffectBlockTests {
             """#,
             expandsTo: #"""
                 let program = Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 1) { __scope in
-                    return __scope.bind(__resolveYield(find()), { $0 }) { cart in
+                    let __effect_0 = __scope.lift(__resolveYield(find()), { $0 })
+                    return __scope.bind(__effect_0) { cart in
                         if cart.isEmpty {
                             return __scope.fail(CartError.empty)
                         }
@@ -138,47 +143,58 @@ struct EffectBlockTests {
             """#,
             expandsTo: #"""
                 let used = Effect.__scopedGen(name: nil, fileID: "Shop/Cart.swift", line: 1) { __scope in
-                    return __scope.bind(__resolveYield(open("cart.json")), { $0 }) { file in
+                    let __effect_0 = __scope.lift(__resolveYield(open("cart.json")), { $0 })
+                    return __scope.bind(__effect_0) { file in
                         return __scope.succeed(file.size)
                     }
                 }
                 let resource = ScopedEffect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 5) { __scope in
-                    return __scope.bind(__resolveYield(acquire()), { $0 }) { __yield_0 in
-                        return __scope.succeed(__yield_0)
-                    }
+                    return __scope.lift(__resolveYield(acquire()), { $0 })
                 }
                 """#
         )
     }
 
-    @Test("Nested effect blocks are lowered in place, with failing and requiring as a coercion")
-    func nestedBlocks() {
+    @Test("A #yield the block returns at its own level ends it with the yielded effect")
+    func returnedYield() {
         assertExpansion(
             #"""
-            let program = #effect {
-                let carts = #yield(Effect.forEach(ids) { id in
-                    #effect { #yield(load(id)) }
-                })
-                let typed = #effect(failing: CartError.self) { #yield(check()) }
-                return #yield(typed) + carts.count
+            let forever = #effect { return #yield(Effect.never) }
+            let implicit = #effect { #yield(load()) }
+            let wrapped = #effect {
+                let id = #yield(nextID())
+                if id > 0 {
+                    return #yield(load(id))
+                }
+                for item in items {
+                    return #yield(load(item))
+                }
+                return #yield(load(0)) + 1
             }
             """#,
             expandsTo: #"""
-                let program = Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 1) { __scope in
-                    return __scope.bind(__resolveYield(Effect.forEach(ids) { id in
-                                Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 3) { __scope in
-                                    return __scope.bind(__resolveYield(load(id)), { $0 }) { __yield_0 in
-                                        return __scope.succeed(__yield_0)
-                                    }
-                                }
-                            }), { $0 }) { carts in
-                        let typed = (Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 5) { __scope in
-                                return __scope.bind(__resolveYield(check()), { $0 }) { __yield_0 in
-                                    return __scope.succeed(__yield_0)
-                                }
-                            } as Effect<_, CartError, _>)
-                        return __scope.bind(__resolveYield(typed), { $0 }) { __yield_1 in
-                            return __scope.succeed(__yield_1 + carts.count)
+                let forever = Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 1) { __scope in
+                    return __scope.lift(__resolveYield(Effect.never), { $0 })
+                }
+                let implicit = Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 2) { __scope in
+                    return __scope.lift(__resolveYield(load()), { $0 })
+                }
+                let wrapped = Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 3) { __scope in
+                    let __effect_0 = __scope.lift(__resolveYield(nextID()), { $0 })
+                    return __scope.bind(__effect_0) { id in
+                        if id > 0 {
+                            return __scope.lift(__resolveYield(load(id)), { $0 })
+                        }
+                        return __scope.forEach(items) { item, __scope in
+                            let __effect_1 = __scope.lift(__resolveYield(load(item)), { $0 })
+                            return __scope.bind(__effect_1) { __yield_1 in
+                                return __scope.succeed(.return(__yield_1))
+                            }
+                        } then: {
+                            let __effect_2 = __scope.lift(__resolveYield(load(0)), { $0 })
+                            return __scope.bind(__effect_2) { __yield_2 in
+                                return __scope.succeed(__yield_2 + 1)
+                            }
                         }
                     }
                 }
@@ -196,9 +212,7 @@ struct EffectBlockTests {
             """#,
             expandsTo: #"""
                 let program = Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 1) { [weak self] __scope in
-                    return __scope.bind(__resolveYield(self?.refresh() ?? done), { $0 }) { __yield_0 in
-                        return __scope.succeed(__yield_0)
-                    }
+                    return __scope.lift(__resolveYield(self?.refresh() ?? done), { $0 })
                 }
                 """#
         )

@@ -1,20 +1,23 @@
 import SwiftSyntax
 
-/// A `#yield` lifted out of the statement it appeared in: its argument runs first, and the
-/// continuation binds its result to `temporary`.
+/// A `#yield` lifted out of the statement it appeared in: its argument runs first, as the
+/// effect `effect` names, and the continuation binds its result to `temporary`.
 struct LiftedYield {
-    let temporary: String
+    let index: Int
     let argument: ExprSyntax
+
+    var temporary: String { "__yield_\(index)" }
+    var effect: String { "__effect_\(index)" }
 }
 
 /// Replaces each `#yield(argument)` of a statement with a temporary, innermost and leftmost
 /// first, so the lowering can run the yielded effects in the order Swift would evaluate them.
 final class YieldLifter: SyntaxRewriter {
     private(set) var yields: [LiftedYield] = []
-    private let makeTemporary: () -> String
+    private let makeIndex: () -> Int
 
-    init(makeTemporary: @escaping () -> String) {
-        self.makeTemporary = makeTemporary
+    init(makeIndex: @escaping () -> Int) {
+        self.makeIndex = makeIndex
         super.init(viewMode: .sourceAccurate)
     }
 
@@ -25,10 +28,9 @@ final class YieldLifter: SyntaxRewriter {
         guard let argument = yieldArgument(of: node) else {
             return super.visit(node)
         }
-        let lifted = visit(argument)
-        let temporary = makeTemporary()
-        yields.append(LiftedYield(temporary: temporary, argument: lifted.trimmed))
-        return ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier(temporary)))
+        let lifted = LiftedYield(index: makeIndex(), argument: visit(argument).trimmed)
+        yields.append(lifted)
+        return ExprSyntax(DeclReferenceExprSyntax(baseName: .identifier(lifted.temporary)))
             .with(\.leadingTrivia, node.leadingTrivia)
             .with(\.trailingTrivia, node.trailingTrivia)
     }

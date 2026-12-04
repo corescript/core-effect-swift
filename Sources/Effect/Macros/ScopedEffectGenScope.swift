@@ -2,31 +2,12 @@
 
 import CoreEffect
 
-extension ScopedEffect where Failure == Never, Requirements == NoRequirements {
+extension ScopedEffect {
     /// The scoped effect of a `#scopedEffect` block or a scoped `@EffectFn` body; code that
     /// `EffectMacros` generates calls it.
     ///
     /// Each run calls `body` with a fresh scope and runs the scoped effect it returns in the
     /// caller's scope; `name`, `fileID` and `line` are as for `Effect.__gen(name:fileID:line:_:)`.
-    public static func __gen(
-        name: String?,
-        fileID: StaticString,
-        line: UInt,
-        _ body:
-            @escaping @Sendable (__ScopedEffectGenScope<Success, Never, NoRequirements>)
-            -> ScopedEffect
-    ) -> ScopedEffect {
-        ScopedEffect(
-            raw: GenRuntime<Success>.block(name: name, fileID: fileID, line: line) {
-                body(.init()).raw
-            }
-        )
-    }
-}
-
-extension ScopedEffect {
-    /// The scoped effect of a `#scopedEffect` block for any failure and requirements.
-    @_disfavoredOverload
     public static func __gen(
         name: String?,
         fileID: StaticString,
@@ -46,47 +27,57 @@ extension ScopedEffect {
 /// The continuation scope of a lowered `#scoped` or `#scopedEffect` block; code that
 /// `EffectMacros` generates uses it.
 ///
-/// It has every member of `__EffectGenScope`, with ``ScopedEffect`` continuations, and binds
+/// It has every member of `__EffectGenScope`, with ``ScopedEffect`` continuations, and lifts
 /// scoped effects as well as unscoped ones: its continuations run in the scope the block runs
 /// in, so a scoped effect bound in it adds its finalizers there.
 public struct __ScopedEffectGenScope<Success, Failure: Error, Requirements>: Sendable {
     /// The effect type of the block's continuations.
     public typealias Continuation = ScopedEffect<Success, Failure, Requirements>
 
-    /// Runs `effect`, then `next` with its value; `proof` is never called, and `{ $0 }`
-    /// type-checks only when the block's requirements include the effect's.
-    public func bind<Value, EffectRequirements>(
+    /// The block's failure type, which a nested block that names no failure fails with.
+    public var failureType: Failure.Type { Failure.self }
+
+    /// The block's requirements, which a nested block that names none requires.
+    public var requirementsType: Requirements.Type { Requirements.self }
+
+    /// `effect` as a scoped effect of the block's failure and requirements; `proof` is never
+    /// called, and `{ $0 }` type-checks only when the block's requirements include the effect's.
+    public func lift<Value, EffectRequirements>(
         _ effect: ScopedEffect<Value, Failure, EffectRequirements>,
-        _ proof: (Requirements) -> EffectRequirements,
-        _ next: @escaping @Sendable (Value) -> Continuation
-    ) -> Continuation {
-        ScopedEffect(raw: GenRuntime<Success>.bind(effect.raw) { next($0).raw })
+        _ proof: (Requirements) -> EffectRequirements
+    ) -> ScopedEffect<Value, Failure, Requirements> {
+        ScopedEffect<Value, Failure, Requirements>(raw: effect.raw)
     }
 
-    /// `bind` for a scoped effect that cannot fail.
+    /// `lift` for a scoped effect that cannot fail.
     @_disfavoredOverload
-    public func bind<Value, EffectRequirements>(
+    public func lift<Value, EffectRequirements>(
         _ effect: ScopedEffect<Value, Never, EffectRequirements>,
-        _ proof: (Requirements) -> EffectRequirements,
-        _ next: @escaping @Sendable (Value) -> Continuation
-    ) -> Continuation {
-        ScopedEffect(raw: GenRuntime<Success>.bind(effect.raw) { next($0).raw })
+        _ proof: (Requirements) -> EffectRequirements
+    ) -> ScopedEffect<Value, Failure, Requirements> {
+        ScopedEffect<Value, Failure, Requirements>(raw: effect.raw)
     }
 
-    /// `bind` for an unscoped effect.
-    public func bind<Value, EffectRequirements>(
+    /// `lift` for an unscoped effect.
+    public func lift<Value, EffectRequirements>(
         _ effect: Effect<Value, Failure, EffectRequirements>,
-        _ proof: (Requirements) -> EffectRequirements,
-        _ next: @escaping @Sendable (Value) -> Continuation
-    ) -> Continuation {
-        ScopedEffect(raw: GenRuntime<Success>.bind(effect.raw) { next($0).raw })
+        _ proof: (Requirements) -> EffectRequirements
+    ) -> ScopedEffect<Value, Failure, Requirements> {
+        ScopedEffect<Value, Failure, Requirements>(raw: effect.raw)
     }
 
-    /// `bind` for an unscoped effect that cannot fail.
+    /// `lift` for an unscoped effect that cannot fail.
     @_disfavoredOverload
-    public func bind<Value, EffectRequirements>(
+    public func lift<Value, EffectRequirements>(
         _ effect: Effect<Value, Never, EffectRequirements>,
-        _ proof: (Requirements) -> EffectRequirements,
+        _ proof: (Requirements) -> EffectRequirements
+    ) -> ScopedEffect<Value, Failure, Requirements> {
+        ScopedEffect<Value, Failure, Requirements>(raw: effect.raw)
+    }
+
+    /// Runs `effect`, a `#yield` that `lift` checked, then `next` with its value.
+    public func bind<Value>(
+        _ effect: ScopedEffect<Value, Failure, Requirements>,
         _ next: @escaping @Sendable (Value) -> Continuation
     ) -> Continuation {
         ScopedEffect(raw: GenRuntime<Success>.bind(effect.raw) { next($0).raw })
@@ -227,41 +218,37 @@ public struct __ScopedEffectGenScope<Success, Failure: Error, Requirements>: Sen
 }
 
 extension __ScopedEffectGenScope where Failure == any Error {
-    /// `bind` for a scoped effect that cannot fail, in a block that fails with `any Error`.
-    public func bind<Value, EffectRequirements>(
+    /// `lift` for a scoped effect that cannot fail, in a block that fails with `any Error`.
+    public func lift<Value, EffectRequirements>(
         _ effect: ScopedEffect<Value, Never, EffectRequirements>,
-        _ proof: (Requirements) -> EffectRequirements,
-        _ next: @escaping @Sendable (Value) -> Continuation
-    ) -> Continuation {
-        ScopedEffect(raw: GenRuntime<Success>.bind(effect.raw) { next($0).raw })
+        _ proof: (Requirements) -> EffectRequirements
+    ) -> ScopedEffect<Value, Failure, Requirements> {
+        ScopedEffect<Value, Failure, Requirements>(raw: effect.raw)
     }
 
-    /// `bind` for a scoped effect with any failure, widened to `any Error`.
+    /// `lift` for a scoped effect with any failure, widened to `any Error`.
     @_disfavoredOverload
-    public func bind<Value, EffectFailure: Error, EffectRequirements>(
+    public func lift<Value, EffectFailure: Error, EffectRequirements>(
         _ effect: ScopedEffect<Value, EffectFailure, EffectRequirements>,
-        _ proof: (Requirements) -> EffectRequirements,
-        _ next: @escaping @Sendable (Value) -> Continuation
-    ) -> Continuation {
-        ScopedEffect(raw: GenRuntime<Success>.bind(effect.raw) { next($0).raw })
+        _ proof: (Requirements) -> EffectRequirements
+    ) -> ScopedEffect<Value, Failure, Requirements> {
+        ScopedEffect<Value, Failure, Requirements>(raw: effect.raw)
     }
 
-    /// `bind` for an unscoped effect that cannot fail, in a block that fails with `any Error`.
-    public func bind<Value, EffectRequirements>(
+    /// `lift` for an unscoped effect that cannot fail, in a block that fails with `any Error`.
+    public func lift<Value, EffectRequirements>(
         _ effect: Effect<Value, Never, EffectRequirements>,
-        _ proof: (Requirements) -> EffectRequirements,
-        _ next: @escaping @Sendable (Value) -> Continuation
-    ) -> Continuation {
-        ScopedEffect(raw: GenRuntime<Success>.bind(effect.raw) { next($0).raw })
+        _ proof: (Requirements) -> EffectRequirements
+    ) -> ScopedEffect<Value, Failure, Requirements> {
+        ScopedEffect<Value, Failure, Requirements>(raw: effect.raw)
     }
 
-    /// `bind` for an unscoped effect with any failure, widened to `any Error`.
+    /// `lift` for an unscoped effect with any failure, widened to `any Error`.
     @_disfavoredOverload
-    public func bind<Value, EffectFailure: Error, EffectRequirements>(
+    public func lift<Value, EffectFailure: Error, EffectRequirements>(
         _ effect: Effect<Value, EffectFailure, EffectRequirements>,
-        _ proof: (Requirements) -> EffectRequirements,
-        _ next: @escaping @Sendable (Value) -> Continuation
-    ) -> Continuation {
-        ScopedEffect(raw: GenRuntime<Success>.bind(effect.raw) { next($0).raw })
+        _ proof: (Requirements) -> EffectRequirements
+    ) -> ScopedEffect<Value, Failure, Requirements> {
+        ScopedEffect<Value, Failure, Requirements>(raw: effect.raw)
     }
 }

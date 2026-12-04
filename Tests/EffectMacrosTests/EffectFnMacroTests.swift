@@ -139,7 +139,8 @@ struct EffectFnMacroTests {
             expandsTo: #"""
                 func total() -> Effect<Int, Never, NoRequirements> {
                     return Effect.__gen(name: "Shop::total", fileID: "Shop/Cart.swift", line: 2) { __scope in
-                        return __scope.bind(__resolveYield(price()), { $0 }) { price in
+                        let __effect_0 = __scope.lift(__resolveYield(price()), { $0 })
+                        return __scope.bind(__effect_0) { price in
                             return __scope.succeed(price * 2)
                         }
                     }

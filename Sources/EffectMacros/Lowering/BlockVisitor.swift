@@ -25,6 +25,11 @@ func isEffectBlock(_ node: some SyntaxProtocol) -> Bool {
     return false
 }
 
+/// The closure an effect block runs: its trailing closure or its last argument.
+func blockBody(of node: some FreestandingMacroExpansionSyntax) -> ClosureExprSyntax? {
+    node.trailingClosure ?? node.arguments.last?.expression.as(ClosureExprSyntax.self)
+}
+
 /// A visitor over the code of one effect block, skipping what nested closures, functions, types,
 /// and effect blocks own: their `return`, `throw`, `break`, and `#yield` are not the block's.
 class BlockVisitor: SyntaxVisitor {

@@ -153,4 +153,17 @@ struct EndToEndSequencingTests {
         #expect(try await Effect.run(outer) == 11)
         #expect(log.entries == ["inner"])
     }
+
+    @Test("a block returning #yield(Effect.never) runs until another fiber interrupts it")
+    func returnsNever() async throws {
+        let forever: Effect<Never, Never, NoRequirements> = #effect {
+            return #yield(Effect.never)
+        }
+        let interrupted = #effect {
+            let fiber = #yield(forever.forkChild())
+            let exit = #yield(fiber.interrupt)
+            return exit.cause?.hasInterruptsOnly == true
+        }
+        #expect(try await Effect.run(interrupted))
+    }
 }

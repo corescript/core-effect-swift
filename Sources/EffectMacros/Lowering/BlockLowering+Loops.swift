@@ -63,12 +63,7 @@ extension BlockLowering {
         _ context: LoweringContext
     ) -> String {
         let bodyCode = lower(Array(loop.body.statements)[...], loopBodyContext(label, context))
-        let condition = lift(loop.condition, context)
-        let conditionCode = emitBinds(
-            condition.yields,
-            body: succeedCode(render(condition.node, context)),
-            context
-        )
+        let conditionCode = emitValue(lift(loop.condition, context), wrap: { $0 }, context)
         return """
             return __scope.repeatWhile { __scope in
             \(bodyCode)

@@ -83,6 +83,6 @@ public func __yieldPlaceholder<Service>(_ service: Service.Type) -> Service {
     unlowered()
 }
 
-private func unlowered() -> Never {
-    preconditionFailure("#yield ran outside the effect block that should have lowered it.")
+func unlowered() -> Never {
+    preconditionFailure("A placeholder ran outside the effect block that should have lowered it.")
 }

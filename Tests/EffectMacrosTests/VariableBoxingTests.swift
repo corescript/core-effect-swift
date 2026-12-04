@@ -21,7 +21,8 @@ struct VariableBoxingTests {
                 let program = Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 1) { __scope in
                     let __box_total = __FiberBox(0)
                     return __scope.forEach(items) { item, __scope in
-                        return __scope.bind(__resolveYield(price(item)), { $0 }) { __yield_0 in
+                        let __effect_0 = __scope.lift(__resolveYield(price(item)), { $0 })
+                        return __scope.bind(__effect_0) { __yield_0 in
                             __box_total.value += __yield_0
                             return __scope.succeed(.continue)
                         }
@@ -54,7 +55,8 @@ struct VariableBoxingTests {
                         return __scope.succeed(__box_price.value)
                     }
                     if member {
-                        return __scope.bind(__resolveYield(memberPrice()), { $0 }) { __yield_0 in
+                        let __effect_0 = __scope.lift(__resolveYield(memberPrice()), { $0 })
+                        return __scope.bind(__effect_0) { __yield_0 in
                             __box_price.value = __yield_0
                             return __join_0()
                         }
@@ -89,7 +91,8 @@ struct VariableBoxingTests {
                     if let count = optional {
                         print(count)
                     }
-                    return __scope.bind(__resolveYield(next()), { $0 }) { __yield_0 in
+                    let __effect_0 = __scope.lift(__resolveYield(next()), { $0 })
+                    return __scope.bind(__effect_0) { __yield_0 in
                         __box_count.value += __yield_0
                         let copy = { [count = __box_count.value] in count }
                         return __scope.succeed(__box_count.value + counts.count + copy())
@@ -116,7 +119,8 @@ struct VariableBoxingTests {
                     var attempts = 0
                     attempts += 1
                     print(attempts)
-                    return __scope.bind(__resolveYield(load()), { $0 }) { result in
+                    let __effect_0 = __scope.lift(__resolveYield(load()), { $0 })
+                    return __scope.bind(__effect_0) { result in
                         return __scope.succeed(result)
                     }
                 }

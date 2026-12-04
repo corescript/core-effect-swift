@@ -27,7 +27,8 @@ struct LoopLoweringTests {
                         if item.isFree {
                             return __scope.succeed(.continue)
                         }
-                        return __scope.bind(__resolveYield(check(item)), { $0 }) { __yield_0 in
+                        let __effect_0 = __scope.lift(__resolveYield(check(item)), { $0 })
+                        return __scope.bind(__effect_0) { __yield_0 in
                             if __yield_0 {
                                 return __scope.succeed(.break)
                             }
@@ -66,7 +67,8 @@ struct LoopLoweringTests {
                 let program = Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 1) { __scope in
                     return __scope.forEach(items.enumerated()) { __element, __scope in
                         let (index, item) = __element
-                        return __scope.bind(__resolveYield(log(index, item)), { $0 }) { _ in
+                        let __effect_0 = __scope.lift(__resolveYield(log(index, item)), { $0 })
+                        return __scope.bind(__effect_0) { _ in
                             return __scope.succeed(.continue)
                         }
                     } then: {
@@ -74,14 +76,16 @@ struct LoopLoweringTests {
                             guard case let value? = __element else {
                                 return __scope.succeed(.continue)
                             }
-                            return __scope.bind(__resolveYield(log(value)), { $0 }) { _ in
+                            let __effect_1 = __scope.lift(__resolveYield(log(value)), { $0 })
+                            return __scope.bind(__effect_1) { _ in
                                 return __scope.succeed(.continue)
                             }
                         } then: {
                             return __scope.forEach(values) { __element, __scope in
                                 var value = __element
                                 value += 1
-                                return __scope.bind(__resolveYield(log(value)), { $0 }) { _ in
+                                let __effect_2 = __scope.lift(__resolveYield(log(value)), { $0 })
+                                return __scope.bind(__effect_2) { _ in
                                     return __scope.succeed(.continue)
                                 }
                             } then: {
@@ -112,7 +116,8 @@ struct LoopLoweringTests {
                 let program = Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 1) { __scope in
                     return __scope.forEach(rows) { row, __scope in
                         return __scope.forEach(row) { cell, __scope in
-                            return __scope.bind(__resolveYield(isBlank(cell)), { $0 }) { __yield_0 in
+                            let __effect_0 = __scope.lift(__resolveYield(isBlank(cell)), { $0 })
+                            return __scope.bind(__effect_0) { __yield_0 in
                                 if __yield_0 {
                                     return __scope.succeed(.return(.continue))
                                 }
@@ -147,9 +152,11 @@ struct LoopLoweringTests {
             expandsTo: #"""
                 let program = Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 1) { __scope in
                     return __scope.loop { __scope in
-                        return __scope.bind(__resolveYield(nextPage()), { $0 }) { __yield_0 in
+                        let __effect_0 = __scope.lift(__resolveYield(nextPage()), { $0 })
+                        return __scope.bind(__effect_0) { __yield_0 in
                             if let page = __yield_0, !page.isEmpty {
-                                return __scope.bind(__resolveYield(store(page)), { $0 }) { _ in
+                                let __effect_1 = __scope.lift(__resolveYield(store(page)), { $0 })
+                                return __scope.bind(__effect_1) { _ in
                                     return __scope.succeed(.continue)
                                 }
                             } else {
@@ -178,18 +185,18 @@ struct LoopLoweringTests {
             expandsTo: #"""
                 let program = Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 1) { __scope in
                     return __scope.repeatWhile { __scope in
-                        return __scope.bind(__resolveYield(skip()), { $0 }) { __yield_1 in
+                        let __effect_1 = __scope.lift(__resolveYield(skip()), { $0 })
+                        return __scope.bind(__effect_1) { __yield_1 in
                             if __yield_1 {
                                 return __scope.succeed(.continue)
                             }
-                            return __scope.bind(__resolveYield(work()), { $0 }) { _ in
+                            let __effect_0 = __scope.lift(__resolveYield(work()), { $0 })
+                            return __scope.bind(__effect_0) { _ in
                                 return __scope.succeed(.continue)
                             }
                         }
                     } condition: { __scope in
-                        return __scope.bind(__resolveYield(hasMore()), { $0 }) { __yield_2 in
-                            return __scope.succeed(__yield_2)
-                        }
+                        return __scope.lift(__resolveYield(hasMore()), { $0 })
                     } then: {
                         return __scope.succeed(())
                     }
@@ -224,9 +231,7 @@ struct LoopLoweringTests {
                     while sum > 100 {
                         sum -= 1
                     }
-                    return __scope.bind(__resolveYield(report(sum)), { $0 }) { __yield_0 in
-                        return __scope.succeed(__yield_0)
-                    }
+                    return __scope.lift(__resolveYield(report(sum)), { $0 })
                 }
                 """#
         )
@@ -245,7 +250,8 @@ struct LoopLoweringTests {
             expandsTo: #"""
                 let program = Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 1) { __scope in
                     return __scope.loop { __scope in
-                        return __scope.bind(__resolveYield(isDone()), { $0 }) { __yield_0 in
+                        let __effect_0 = __scope.lift(__resolveYield(isDone()), { $0 })
+                        return __scope.bind(__effect_0) { __yield_0 in
                             if __yield_0 {
                                 return __scope.succeed(.return(1))
                             } else {
