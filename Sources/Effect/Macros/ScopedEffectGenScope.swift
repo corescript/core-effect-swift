@@ -7,7 +7,7 @@ extension ScopedEffect where Failure == Never, Requirements == NoRequirements {
     /// `EffectMacros` generates calls it.
     ///
     /// Each run calls `body` with a fresh scope and runs the scoped effect it returns in the
-    /// caller's scope; `name`, `fileID` and `line` are as for ``Effect/__gen(name:fileID:line:_:)``.
+    /// caller's scope; `name`, `fileID` and `line` are as for `Effect.__gen(name:fileID:line:_:)`.
     public static func __gen(
         name: String?,
         fileID: StaticString,
@@ -46,7 +46,7 @@ extension ScopedEffect {
 /// The continuation scope of a lowered `#scoped` or `#scopedEffect` block; code that
 /// `EffectMacros` generates uses it.
 ///
-/// It has every member of ``__EffectGenScope``, with ``ScopedEffect`` continuations, and binds
+/// It has every member of `__EffectGenScope`, with ``ScopedEffect`` continuations, and binds
 /// scoped effects as well as unscoped ones: its continuations run in the scope the block runs
 /// in, so a scoped effect bound in it adds its finalizers there.
 public struct __ScopedEffectGenScope<Success, Failure: Error, Requirements>: Sendable {
@@ -183,7 +183,7 @@ public struct __ScopedEffectGenScope<Success, Failure: Error, Requirements>: Sen
         )
     }
 
-    /// `do throws(E)`/`catch`: as ``catch(_:handler:then:)``, the region failing with `E`.
+    /// `do throws(E)`/`catch`: as `catch(_:handler:then:)`, the region failing with `E`.
     public func `catch`<RegionFailure: Error>(
         failing: RegionFailure.Type,
         _ body:

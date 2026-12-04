@@ -3,7 +3,7 @@ public import CoreEffect
 /// A lazy, immutable description of a computation that succeeds with `Success`, fails with
 /// `Failure`, and needs the services `Requirements`.
 ///
-/// An effect runs nothing until it is run, by ``Effect/run(_:)``, a fiber, or another effect.
+/// An effect runs nothing until it is run, by `Effect.run(_:)`, a fiber, or another effect.
 /// It wraps the erased `CoreEffect.Effect` that runs it, and adds only types: every runtime
 /// semantic lives in `CoreEffect`, and `Requirements` is a phantom checked by the compiler and
 /// stored nowhere.

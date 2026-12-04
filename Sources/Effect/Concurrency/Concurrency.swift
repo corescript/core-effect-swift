@@ -1,6 +1,6 @@
 import CoreEffect
 
-/// How many effects a combinator such as ``Effect/all(_:concurrency:)`` runs at once.
+/// How many effects a combinator such as `Effect.all(_:concurrency:)` runs at once.
 public enum Concurrency: Sendable, Equatable {
     /// One at a time, on the running fiber.
     case sequential

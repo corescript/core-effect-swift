@@ -1,10 +1,10 @@
 import CoreEffect
 
 /// An unexpected failure: an error thrown where the program did not expect one, an explicit
-/// ``Effect/die(_:)``, or a runtime defect such as a `TypeMismatchDefect`.
+/// `Effect.die(_:)`, or a runtime defect such as a `TypeMismatchDefect`.
 ///
-/// Typed recovery (`catch`, `orElse`) never sees a defect; ``Effectful/catchDefect(_:)`` and
-/// ``Effectful/catchCause(_:)`` do.
+/// Typed recovery (`catch`, `orElse`) never sees a defect; `Effectful.catchDefect(_:)` and
+/// `Effectful.catchCause(_:)` do.
 public struct Defect: Error, Sendable, CustomStringConvertible {
     let box: Box
 

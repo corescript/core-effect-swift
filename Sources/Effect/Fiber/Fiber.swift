@@ -2,7 +2,7 @@ import CoreEffect
 
 /// A running effect: a lightweight thread of execution backed by a Swift task.
 ///
-/// A fiber is not an effect itself; its effects (``join``, ``awaitExit``, ``interrupt``) wait
+/// A fiber is not an effect itself; its effects (`join`, `awaitExit`, `interrupt`) wait
 /// for it or stop it.
 public final class Fiber<Success: Sendable, Failure: Error>: Sendable {
     let raw: RawFiber

@@ -14,8 +14,8 @@ public protocol ServiceKey: Sendable {
 
 /// The key of a reference: a context value with a default, such as the current concurrency.
 ///
-/// An effect reads a reference with `#yield(Key.self)` or ``Effect/reference(_:)`` without
-/// requiring it: a context that does not provide it yields ``defaultValue``.
+/// An effect reads a reference with `#yield(Key.self)` or `Effect.reference(_:)` without
+/// requiring it: a context that does not provide it yields `defaultValue`.
 public protocol ReferenceKey: Sendable {
     /// The type of the value.
     associatedtype Value: Sendable

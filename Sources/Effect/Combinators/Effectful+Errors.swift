@@ -121,7 +121,7 @@ extension Effectful where ScopeKind == Unscoped {
         Effect(raw: rawCatch(handler))
     }
 
-    /// Recovers from a typed failure that `predicate` accepts, as ``catch(_:)`` does; other
+    /// Recovers from a typed failure that `predicate` accepts, as `catch(_:)` does; other
     /// failures pass through.
     public func catchIf(
         _ predicate: @escaping @Sendable (Failure) -> Bool,
@@ -192,7 +192,7 @@ extension Effectful where ScopeKind == Unscoped {
     }
 
     /// Runs an effect that fails with a ``Cause``, failing for that cause instead; the inverse of
-    /// ``sandbox``.
+    /// `sandbox`.
     public func unsandbox<Inner: Error>() -> Effect<Success, Inner, Requirements>
     where Failure == Cause<Inner> {
         Effect(raw: rawUnsandbox(Inner.self))

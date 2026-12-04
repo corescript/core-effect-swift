@@ -4,7 +4,7 @@ import CoreEffect
 ///
 /// `Services` is a requirement composition such as `any ProvidesCartStore & ProvidesLogger`: a
 /// `Context<Services>` holds every service those requirements name, which is what lets
-/// ``Effectful/providingContext(_:)`` satisfy an effect needing `Services`.
+/// `Effectful.providingContext(_:)` satisfy an effect needing `Services`.
 public struct Context<Services>: Sendable {
     let raw: RawContext
 

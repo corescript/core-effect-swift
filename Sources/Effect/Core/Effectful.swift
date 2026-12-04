@@ -43,7 +43,7 @@ public enum Scoped: EffectScope {}
 /// ```
 ///
 /// A body that is a ``ScopedEffect`` makes the type scoped. The default
-/// ``eraseToCoreEffect()`` erases the body; ``Effect`` and ``ScopedEffect`` erase themselves.
+/// `eraseToCoreEffect()` erases the body; ``Effect`` and ``ScopedEffect`` erase themselves.
 public protocol Effectful<Success, Failure, Requirements>: Sendable {
     /// The value the effect succeeds with.
     associatedtype Success
@@ -67,7 +67,7 @@ public protocol Effectful<Success, Failure, Requirements>: Sendable {
 }
 
 extension Effectful {
-    /// Erases ``body``.
+    /// Erases ``Effectful/body``.
     public func eraseToCoreEffect() -> CoreEffect.Effect {
         body.eraseToCoreEffect()
     }

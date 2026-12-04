@@ -4,8 +4,8 @@ import Synchronization
 /// A service or reference key whose typed values are stored as values of an erased type, such
 /// as the current scope (a `CoreEffect.Scope`) or the current concurrency.
 ///
-/// Typed code reads and writes such keys through ``erasedValue(_:for:)`` and
-/// ``projectedValue(_:for:as:)``; keys without this conformance store their values as they are.
+/// Typed code reads and writes such keys through `erasedValue(_:for:)` and
+/// `projectedValue(_:for:as:)`; keys without this conformance store their values as they are.
 protocol ErasedValueBridging {
     /// The erased value the runtime stores for the typed `value`.
     static func erase(_ value: Any) -> Any

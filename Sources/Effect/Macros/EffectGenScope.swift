@@ -183,7 +183,7 @@ public struct __EffectGenScope<Success, Failure: Error, Requirements>: Sendable 
         )
     }
 
-    /// `do throws(E)`/`catch`: as ``catch(_:handler:then:)``, the region failing with `E`.
+    /// `do throws(E)`/`catch`: as `catch(_:handler:then:)`, the region failing with `E`.
     public func `catch`<RegionFailure: Error>(
         failing: RegionFailure.Type,
         _ body:

@@ -50,7 +50,7 @@ extension Effectful where ScopeKind == Unscoped {
         Effect(raw: rawZipWith(other, concurrent: concurrent) { ($0, $1) })
     }
 
-    /// Runs the effect and `other` as ``zip(_:concurrent:)`` does, keeping the effect's value.
+    /// Runs the effect and `other` as `zip(_:concurrent:)` does, keeping the effect's value.
     public func zipLeft<Other: Effectful>(
         _ other: Other,
         concurrent: Bool = false
@@ -60,7 +60,7 @@ extension Effectful where ScopeKind == Unscoped {
         Effect(raw: rawZipWith(other, concurrent: concurrent) { left, _ in left })
     }
 
-    /// Runs the effect and `other` as ``zip(_:concurrent:)`` does, keeping the value of `other`.
+    /// Runs the effect and `other` as `zip(_:concurrent:)` does, keeping the value of `other`.
     public func zipRight<Other: Effectful>(
         _ other: Other,
         concurrent: Bool = false
@@ -70,7 +70,7 @@ extension Effectful where ScopeKind == Unscoped {
         Effect(raw: rawZipWith(other, concurrent: concurrent) { _, right in right })
     }
 
-    /// Runs the effect and `other` as ``zip(_:concurrent:)`` does and combines their values.
+    /// Runs the effect and `other` as `zip(_:concurrent:)` does and combines their values.
     public func zipWith<Other: Effectful, Combined>(
         _ other: Other,
         concurrent: Bool = false,
@@ -109,7 +109,7 @@ extension Effectful where ScopeKind == Scoped {
         ScopedEffect(raw: rawZipWith(other, concurrent: concurrent) { ($0, $1) })
     }
 
-    /// Runs the effect and `other` as ``zip(_:concurrent:)`` does, keeping the effect's value.
+    /// Runs the effect and `other` as `zip(_:concurrent:)` does, keeping the effect's value.
     public func zipLeft<Other: Effectful>(
         _ other: Other,
         concurrent: Bool = false
@@ -118,7 +118,7 @@ extension Effectful where ScopeKind == Scoped {
         ScopedEffect(raw: rawZipWith(other, concurrent: concurrent) { left, _ in left })
     }
 
-    /// Runs the effect and `other` as ``zip(_:concurrent:)`` does, keeping the value of `other`.
+    /// Runs the effect and `other` as `zip(_:concurrent:)` does, keeping the value of `other`.
     public func zipRight<Other: Effectful>(
         _ other: Other,
         concurrent: Bool = false
@@ -127,7 +127,7 @@ extension Effectful where ScopeKind == Scoped {
         ScopedEffect(raw: rawZipWith(other, concurrent: concurrent) { _, right in right })
     }
 
-    /// Runs the effect and `other` as ``zip(_:concurrent:)`` does and combines their values.
+    /// Runs the effect and `other` as `zip(_:concurrent:)` does and combines their values.
     public func zipWith<Other: Effectful, Combined>(
         _ other: Other,
         concurrent: Bool = false,

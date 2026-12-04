@@ -3,7 +3,7 @@ public import CoreEffect
 /// An effect that adds finalizers to the scope it runs in, such as an acquired resource's
 /// release.
 ///
-/// A scoped effect runs only inside a scope: ``Effect/scoped(_:)`` (or `#scoped`) opens one,
+/// A scoped effect runs only inside a scope: `Effect.scoped(_:)` (or `#scoped`) opens one,
 /// runs the effect in it and closes it when the effect ends, which runs the finalizers and turns
 /// the scoped effect into an ``Effect``. Every combinator on a scoped effect returns a scoped
 /// effect, so no chain can drop the scope by accident. The scope is orthogonal to

@@ -112,7 +112,7 @@ extension Effectful where ScopeKind == Scoped {
     }
 }
 
-/// Restores, inside ``Effect/uninterruptibleMask(_:)``, the interruptibility in force where the
+/// Restores, inside `Effect.uninterruptibleMask(_:)`, the interruptibility in force where the
 /// mask was entered.
 public struct InterruptibilityRestorer: Sendable {
     let restore: @Sendable (RawEffect) -> RawEffect

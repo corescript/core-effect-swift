@@ -37,7 +37,7 @@ public struct Layer<Out, Failure: Error, In>: Sendable {
     /// Returns the layer as one that needs `NewIn`, which must include its own requirements.
     ///
     /// `proof` is never called: `{ $0 }` type-checks exactly when `NewIn` lists every protocol
-    /// `In` does, as for ``Effectful/widen(_:)``. Use it to merge a layer that needs nothing
+    /// `In` does, as for `Effectful.widen(_:)`. Use it to merge a layer that needs nothing
     /// with layers that need services.
     public func widen<NewIn>(_ proof: (NewIn) -> In) -> Layer<Out, Failure, NewIn> {
         Layer<Out, Failure, NewIn>(raw: raw)
