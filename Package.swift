@@ -32,6 +32,12 @@ let package = Package(
             dependencies: ["CoreEffect"],
             swiftSettings: swiftSettings
         ),
+        .testTarget(
+            name: "ConformanceTests",
+            dependencies: ["CoreEffect"],
+            resources: [.copy("Fixtures")],
+            swiftSettings: swiftSettings
+        ),
     ],
     swiftLanguageModes: [.v6]
 )

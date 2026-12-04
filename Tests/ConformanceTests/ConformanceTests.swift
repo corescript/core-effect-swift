@@ -1,0 +1,23 @@
+import CoreEffect
+import Testing
+
+/// The cross-runtime conformance suite of `corescript/core-effect-conformance`, run against
+/// `CoreEffect` for every scenario whose capabilities this adapter claims.
+@Suite("Conformance")
+struct ConformanceTests {
+    @Test("Every vendored scenario loads")
+    func fixturesLoad() {
+        #expect(ScenarioFixtures.all.count == 65)
+        #expect(!ScenarioFixtures.runnable.isEmpty)
+    }
+
+    @Test(.timeLimit(.minutes(1)), arguments: ScenarioFixtures.runnable)
+    func scenario(_ scenario: Scenario) async throws {
+        let run = ScenarioRun(scenario)
+        let program = try Environment(run: run).interpret(scenario.program)
+        let exit = await Effect.runExit(program)
+        let outcome = try Normalization.outcome(exit, expected: scenario.expected.exit)
+        #expect(outcome == scenario.expected.exit)
+        #expect(run.recordedEvents == scenario.expected.events)
+    }
+}
