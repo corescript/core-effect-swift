@@ -179,13 +179,3 @@ struct QueueStrategyTests {
         #expect(try await value(queue.take, as: Int.self) == 1)
     }
 }
-
-extension Sequence {
-    /// The results of `transform` applied to each element in order, awaiting each.
-    func asyncMap<Result>(_ transform: (Element) async throws -> Result) async rethrows -> [Result]
-    {
-        var results: [Result] = []
-        for element in self { results.append(try await transform(element)) }
-        return results
-    }
-}
