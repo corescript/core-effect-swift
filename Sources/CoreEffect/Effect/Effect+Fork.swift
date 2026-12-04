@@ -110,7 +110,13 @@ extension FiberLoop {
         let key = scope.addFinalizerSync(owner: fiber) { _ in
             .withFiber { current in current === fiber ? .void : fiber.interrupt.asVoid }
         }
-        if let key { fiber.addObserver { _ in scope.removeFinalizerSync(key) } }
+        // The scope can close while the child starts, before its finalizer is in place; the
+        // child is then interrupted as if the scope had closed after, as in Effect's `forkIn`.
+        guard let key else {
+            fiber.interruptSync(as: self.fiber.id)
+            return fiber
+        }
+        fiber.addObserver { _ in scope.removeFinalizerSync(key) }
         return fiber
     }
 }
