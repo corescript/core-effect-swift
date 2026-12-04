@@ -115,6 +115,24 @@ extension Effectful where ScopeKind == Unscoped {
 }
 
 extension Effectful where ScopeKind == Unscoped, Failure == Never {
+    /// Runs the effect, which cannot fail, then the effect `transform` builds from its value,
+    /// failing as that effect does.
+    @_disfavoredOverload
+    public func flatMap<NewSuccess, NewFailure: Error>(
+        _ transform: @escaping @Sendable (Success) -> Effect<NewSuccess, NewFailure, Requirements>
+    ) -> Effect<NewSuccess, NewFailure, Requirements> {
+        Effect(raw: rawFlatMap(transform))
+    }
+
+    /// Runs the effect, which cannot fail, then `next`, failing as `next` does.
+    @_disfavoredOverload
+    public func andThen<Next: Effectful>(
+        _ next: Next
+    ) -> Effect<Next.Success, Next.Failure, Requirements>
+    where Next.Requirements == Requirements, Next.ScopeKind == Unscoped {
+        Effect(raw: eraseToCoreEffect().andThen(next.eraseToCoreEffect()))
+    }
+
     /// Returns the effect, which cannot fail, as one that fails with `NewFailure`.
     public func widenFailure<NewFailure: Error>(
         to type: NewFailure.Type = NewFailure.self
@@ -206,6 +224,25 @@ extension Effectful where ScopeKind == Scoped {
 }
 
 extension Effectful where ScopeKind == Scoped, Failure == Never {
+    /// Runs the effect, which cannot fail, then the scoped effect `transform` builds from its
+    /// value, failing as that effect does.
+    @_disfavoredOverload
+    public func flatMap<NewSuccess, NewFailure: Error>(
+        _ transform:
+            @escaping @Sendable (Success) -> ScopedEffect<NewSuccess, NewFailure, Requirements>
+    ) -> ScopedEffect<NewSuccess, NewFailure, Requirements> {
+        ScopedEffect(raw: rawFlatMap(transform))
+    }
+
+    /// Runs the effect, which cannot fail, then `next`, failing as `next` does.
+    @_disfavoredOverload
+    public func andThen<Next: Effectful>(
+        _ next: Next
+    ) -> ScopedEffect<Next.Success, Next.Failure, Requirements>
+    where Next.Requirements == Requirements {
+        ScopedEffect(raw: eraseToCoreEffect().andThen(next.eraseToCoreEffect()))
+    }
+
     /// Returns the effect, which cannot fail, as one that fails with `NewFailure`.
     public func widenFailure<NewFailure: Error>(
         to type: NewFailure.Type = NewFailure.self
