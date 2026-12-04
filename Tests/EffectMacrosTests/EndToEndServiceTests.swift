@@ -32,6 +32,11 @@ private func failingFunction() -> Effect<Int, StoreError, NoRequirements> {
     throw StoreError.offline
 }
 
+@EffectFn(span: .none)
+private func untracedFunction() -> Effect<Int, StoreError, NoRequirements> {
+    throw StoreError.offline
+}
+
 /// CS-0001 gate 3, second bullet, for services and layers: `@Service` protocols and structs,
 /// `@Layer`, `#mergeLayers`, `#provide`, `#provideService`, scoped blocks, `Layer.widen` and
 /// `Layer.widenFailure`, and span and location capture, compiled and run.
@@ -170,5 +175,15 @@ struct EndToEndServiceTests {
         #expect(function.formattedDescription().contains("EffectMacrosTests::failingFunction"))
         let unnamed: Effect<Int, StoreError, NoRequirements> = #effect { throw StoreError.offline }
         #expect(try #require(await Effect.runExit(unnamed).cause).annotations.isEmpty)
+    }
+
+    @Test("@EffectFn(span: .none) runs the function's effect in no span")
+    func untracedSpan() async throws {
+        let cause = try #require(await Effect.runExit(untracedFunction()).cause)
+        #expect(cause.firstError == .offline)
+        #expect(cause.annotations.isEmpty)
+        #expect(!cause.formattedDescription().contains("untracedFunction"))
+        let traced = try #require(await Effect.runExit(failingFunction()).cause)
+        #expect(!traced.annotations.isEmpty)
     }
 }

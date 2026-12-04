@@ -112,6 +112,21 @@ public macro scopedEffect<Success, Failure: Error, Requirements>(
 public macro EffectFn(_ name: String? = nil) =
     #externalMacro(module: "EffectMacros", type: "EffectFnMacro")
 
+/// `@EffectFn(span: .none)`: the same authoring as `@EffectFn`, with no span
+/// (`Effect.fnUntraced`).
+///
+/// The function's body becomes an unnamed effect block, so a failure it ends with carries no
+/// span or source location of the function.
+@attached(body)
+public macro EffectFn(span: EffectFnSpan) =
+    #externalMacro(module: "EffectMacros", type: "EffectFnMacro")
+
+/// Span options for `@EffectFn`.
+public enum EffectFnSpan: Sendable {
+    /// The function's effect runs in no span.
+    case none
+}
+
 /// Declares a service: on a protocol `P`, its requirement protocol `ProvidesP`, its key
 /// `PService` and its `#yield` resolver; on a struct, the struct is its own key. Both get
 /// `asLayer()` and `layer(_:)`. The ID defaults to `Module::Name`.
