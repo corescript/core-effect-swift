@@ -8,7 +8,9 @@ import Synchronization
 /// already waiting; once drained, every take fails with the ending cause, ``Cause/Done`` after
 /// ``end``. ``shutdown`` instead discards everything at once and fails every waiter.
 ///
-/// Waiting is interruptible and fair: waiting takers and offers are served oldest first. An
+/// Waiting is interruptible and fair: waiting offers are served oldest first, and when items
+/// arrive the oldest waiting takers are woken. Items leave the queue in the order they entered
+/// it; woken takers take them as they resume, so which of them gets which item is not fixed. An
 /// interrupted offer that still waited for room does not enqueue its item, and items stay in the
 /// queue, in order, until a woken taker takes them, so a taker interrupted first leaves them to
 /// the next one.

@@ -9,7 +9,9 @@ import CoreEffect
 /// or the typed `Failure` given to ``Enqueue/fail(_:)``. ``shutdown`` instead discards
 /// everything at once and interrupts every waiter.
 ///
-/// Waiting is interruptible and fair: waiting takers and offers are served oldest first, and an
+/// Waiting is interruptible and fair: waiting offers are served oldest first, and when items
+/// arrive the oldest waiting takers are woken. Items leave the queue in the order they entered
+/// it; woken takers take them as they resume, so which of them gets which item is not fixed. An
 /// interrupted wait loses no item.
 public final class Queue<Element: Sendable, Failure: Error>: Enqueue, Dequeue {
     /// What a bounded queue does with an item offered while it is full.
