@@ -79,6 +79,7 @@ do {
 
 - `#yield` works only directly inside `#effect`, `#scoped`, `#scopedEffect` and `@EffectFn` bodies. Inside a closure passed to another function, such as `items.map { #yield(…) }`, it is a compile error: use `Effect.forEach` or a `for` loop.
 - Do not `await` inside an effect block, which the compiler rejects. Wrap Swift `async` work with `Effect.async { … }` and `#yield` it; interrupting the effect cancels that task.
+- Do not call a throwing Swift function with `try` inside an effect block, which the compiler also rejects: the block's failure type could not be checked. Wrap the call with `Effect.try { … }`, which fails with the thrown error, and `#yield` it.
 - A block can mutate a `var` it declares across `#yield`s. A `var` declared outside the block cannot be mutated across a `#yield`, which is a compile error; use a `Ref`.
 - An effect's failure is one Swift type. Combine the failures of different effects into an enum with `mapError`, or widen the failure to `any Error`.
 - Effects that cross fibers (`forkChild`, the concurrent forms of `Effect.all` and `Effect.forEach`, `Deferred`, `Queue`, `Ref`) need a `Sendable` success value, as does running an effect with `Effect.run`.
