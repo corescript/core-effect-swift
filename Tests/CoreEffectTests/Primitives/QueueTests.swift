@@ -15,6 +15,21 @@ struct QueueTests {
         #expect(try await value(fiber.join, as: [Any].self).isEmpty)
     }
 
+    @Test("isFull is true exactly when the buffer holds capacity items")
+    func isFull() async throws {
+        let queue = Queue(capacity: 2)
+        #expect(try await value(queue.isFull, as: Bool.self) == false)
+        #expect(queue.offerSync(1))
+        #expect(try await value(queue.isFull, as: Bool.self) == false)
+        #expect(queue.offerSync(2))
+        #expect(try await value(queue.isFull, as: Bool.self))
+        #expect(try await value(queue.take, as: Int.self) == 1)
+        #expect(try await value(queue.isFull, as: Bool.self) == false)
+        let unbounded = Queue()
+        #expect(unbounded.offerSync(1))
+        #expect(try await value(unbounded.isFull, as: Bool.self) == false)
+    }
+
     @Test("zero-capacity offer and take can rendezvous")
     func zeroCapacityRendezvous() async throws {
         let queue = Queue(capacity: 0)

@@ -52,6 +52,25 @@ struct ScheduleTests {
         )
     }
 
+    @Test("map(effect:) outputs what the effect makes of each step's metadata")
+    func mapEffect() async throws {
+        let observed = MetadataLog()
+        let schedule = Schedule.spaced(by: .milliseconds(250))
+            .map(effect: { metadata in
+                .sync {
+                    observed.append(metadata)
+                    return "mapped \(metadata.output)"
+                }
+            })
+        let results = try await steps(schedule, [(1000, "a"), (1250, "b")])
+        #expect(
+            results == [
+                .recur("mapped 0", .milliseconds(250)), .recur("mapped 1", .milliseconds(250)),
+            ]
+        )
+        #expect(observed.entries.count == 2)
+    }
+
     @Test("tap - provides full metadata")
     func tapMetadata() async throws {
         let observed = MetadataLog()
