@@ -128,3 +128,8 @@ rm -rf "$fixtures/scenarios"
 cp -R "$scratch/scenarios" "$fixtures/scenarios"
 git -C "$scratch" rev-parse HEAD > "$fixtures/COMMIT"
 '''
+
+# Medians of five release runs, printed as a Markdown table; not part of `check`.
+[tasks.bench]
+description = "Measure CS-0001's gate-5 benchmarks in a release build"
+run = "swift run -c release EffectBenchmarks"

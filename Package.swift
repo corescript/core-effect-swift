@@ -49,6 +49,13 @@ let package = Package(
             dependencies: ["CoreEffect"],
             swiftSettings: swiftSettings
         ),
+        // CS-0001's gate-5 measurements; `mise run bench` runs them in release.
+        .executableTarget(
+            name: "EffectBenchmarks",
+            dependencies: ["CoreEffect"],
+            path: "Benchmarks/EffectBenchmarks",
+            swiftSettings: swiftSettings
+        ),
         .testTarget(
             name: "CoreEffectTests",
             dependencies: ["CoreEffect", "CoreEffectTesting"],
