@@ -1,11 +1,13 @@
 /// A recipe for services: built in a scope with a memo map, it produces a ``Context`` fragment
 /// keyed by service IDs, and the scope owns the resources the build acquires.
 ///
-/// Layers are shared by identity, as in Effect. Within one ``MemoMap`` a memoized layer, which
-/// every constructor and composition returns unless noted, builds once however many dependents
-/// in the graph use it; concurrent requests wait for that one build and share its outcome; and
-/// its resources stay alive until the scope of its last user closes. ``fresh(_:)`` opts a layer
-/// out of sharing.
+/// Layers are shared by identity, as in Effect. Within one ``MemoMap`` a memoized layer builds
+/// once however many dependents in the graph use it; concurrent requests wait for that one build
+/// and share its outcome; and its resources stay alive until the scope of its last user closes.
+/// The layers that build something are memoized: ``sync(_:_:)``, ``effect(_:_:)``,
+/// ``discarding(_:)``, ``suspend(_:)``, ``merge(_:)``, ``providing(_:)``, ``providingMerge(_:)``,
+/// ``retry(_:)`` and ``memoized(build:)``. Wrappers such as ``catch(_:)`` and ``tap(_:)`` share
+/// through the layer they wrap, and ``fresh(_:)`` opts a layer out of sharing.
 public final class Layer: Sendable {
     typealias Recipe = @Sendable (MemoMap, Scope) throws -> Effect
 
