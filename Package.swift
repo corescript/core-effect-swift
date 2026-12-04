@@ -1,5 +1,6 @@
 // swift-tools-version: 6.4
 
+import CompilerPluginSupport
 import PackageDescription
 
 // Every target compiles in the Swift 6 language mode (complete strict concurrency) with these
@@ -25,8 +26,23 @@ let package = Package(
     products: [
         .library(name: "CoreEffect", targets: ["CoreEffect"])
     ],
+    dependencies: [
+        .package(url: "https://github.com/swiftlang/swift-syntax.git", from: "604.0.0")
+    ],
     targets: [
         .target(name: "CoreEffect", swiftSettings: swiftSettings),
+        .macro(
+            name: "EffectMacros",
+            dependencies: [
+                .product(name: "SwiftBasicFormat", package: "swift-syntax"),
+                .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
+                .product(name: "SwiftDiagnostics", package: "swift-syntax"),
+                .product(name: "SwiftSyntax", package: "swift-syntax"),
+                .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
+                .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
+            ],
+            swiftSettings: swiftSettings
+        ),
         .testTarget(
             name: "CoreEffectTests",
             dependencies: ["CoreEffect"],
@@ -36,6 +52,18 @@ let package = Package(
             name: "ConformanceTests",
             dependencies: ["CoreEffect"],
             resources: [.copy("Fixtures")],
+            swiftSettings: swiftSettings
+        ),
+        .testTarget(
+            name: "EffectMacrosTests",
+            dependencies: [
+                "EffectMacros",
+                .product(name: "SwiftSyntax", package: "swift-syntax"),
+                .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
+                .product(name: "SwiftSyntaxMacroExpansion", package: "swift-syntax"),
+                .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
+                .product(name: "SwiftSyntaxMacrosGenericTestSupport", package: "swift-syntax"),
+            ],
             swiftSettings: swiftSettings
         ),
     ],
