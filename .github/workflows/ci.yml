@@ -1,0 +1,60 @@
+name: CI
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ci-${{ github.workflow }}-${{ github.head_ref || github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    # `mise run check` is the one definition of the blocking gate, and this job is the only place
+    # it runs automatically: no git hook runs it. Agents wait for this job to pass before marking a
+    # pull request ready or merging it.
+    #
+    # It runs on `xcode-27`, the GitHub-hosted Apple Silicon image with the Xcode 27 toolchains and
+    # the SDK of every Apple platform the package declares, because the gate compiles, tests, and
+    # documents with Xcode. `setup-xcode` selects the newest stable Xcode in the image; `swift`,
+    # `swift format`, and `xcodebuild` come from it, not from mise. Linux has its own job below.
+    check:
+        name: Check
+        runs-on: xcode-27
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  fetch-depth: 0
+            - name: Select Xcode
+              uses: maxim-lobanov/setup-xcode@v1
+              with:
+                  xcode-version: latest-stable
+            - uses: jdx/mise-action@v5
+            - run: mise run check
+
+    # The library's tests and the tag-resolving consumer on Linux, with the Swift.org toolchain of
+    # the official image (Swift 6.4.2, the release in Xcode 27.2). The tasks need only the image's
+    # `swift` and `git`, so mise installs nothing from mise.toml (no Workbench, hk, or Knope):
+    # `install: false` skips `mise install`, and `MISE_TASK_RUN_AUTO_INSTALL` stops `mise run`
+    # from installing the tools on its own. Mise still puts `tools/` on PATH for
+    # `swift-verify-consumer`. Formatting, docs, and records stay with the `check` job.
+    linux:
+        name: Test on Linux
+        runs-on: ubuntu-latest
+        container: swift:6.4.2-resolute
+        env:
+            MISE_TASK_RUN_AUTO_INSTALL: "false"
+        steps:
+            - uses: actions/checkout@v7
+            # The workspace belongs to the runner's user, not to the container's root, and Git
+            # refuses to read another user's repository unless it is marked safe.
+            # `swift-verify-consumer` lists the checkout's files with Git.
+            - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+            - uses: jdx/mise-action@v5
+              with:
+                  install: false
+            - run: mise run test
+            - run: mise run test:consumer

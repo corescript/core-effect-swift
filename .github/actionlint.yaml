@@ -1,0 +1,7 @@
+# actionlint's list of GitHub-hosted runner labels is built into each release, and 1.7.12 predates
+# the Xcode 27 image. Declaring the label here is the documented way to teach actionlint a label it
+# does not know. `xcode-27` is a GitHub-hosted image (macOS 27, Xcode 27 toolchains, Apple Silicon
+# only), not a self-hosted runner; this list is only actionlint's vocabulary.
+self-hosted-runner:
+    labels:
+        - xcode-27

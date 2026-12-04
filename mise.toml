@@ -1,0 +1,112 @@
+#:schema https://mise.jdx.dev/schema/mise.json
+min_version = "2026.11.9"
+
+[settings]
+lockfile = true
+lockfile_platforms = ["macos-arm64", "macos-x64", "linux-x64", "linux-arm64"]
+# `swift`, `swift format` and `xcodebuild` come from the selected Xcode (`xcode-select -p`) on
+# macOS and from the official Swift image in CI's `linux` job, not from Mise. This keeps a
+# Swift.org toolchain from a global Mise config off this project's PATH, where it would shadow
+# Xcode's compiler and swift-format and disagree with CI.
+disable_tools = ["swift"]
+
+[tools]
+"github:markmals/workbench" = "3.0.1"
+hk = "2.8.1"
+gh = "2.103.2"
+"github:gastownhall/beads" = "1.3.2"
+actionlint = "1.7.12"
+dprint = "0.64.3"
+worktrunk = "0.81.0"
+"github:knope-dev/knope" = { version = "0.24.0", version_prefix = "knope/v" }
+"github:dmno-dev/varlock" = "1.25.0"
+
+[env]
+# Project Swift scripts: `tools/swift-<name>` runs by that bare name. Tasks never call it as
+# `swift <name>`: Xcode's `swift` finds such a subcommand on PATH, but the Swift.org driver on Linux
+# looks for subcommands only beside itself.
+_.path = ["{{config_root}}/tools"]
+
+[hooks]
+postinstall = 'ln -sfn "$(mise where github:markmals/workbench)" "{{config_root}}/.workbench"'
+
+[tasks.setup]
+description = "Bootstrap this checkout: resolve packages, restore or create Beads, install hooks"
+run = [
+    "swift package resolve --force-resolved-versions",
+    "if [ -f .beads/config.yaml ]; then bd bootstrap --yes; else bd init --non-interactive --prefix core-effect-swift --skip-agents --skip-hooks; fi",
+    "bd config set export.auto true",
+    "bd config set dolt.auto-push false",
+    "hk install --mise",
+]
+
+[tasks.check]
+alias = "c"
+description = "The blocking gate: tests, consumer, platform builds, docs, formatting, records"
+depends = ["test", "test:consumer", "build:platforms", "docs"]
+run = ["hk check --all", "mise run validate"]
+
+[tasks.fmt]
+alias = "f"
+description = "Format files in place (all files by default)"
+usage = 'arg "[files]" help="Files to format" var=#true'
+run = "hk fix ${usage_files:---all}"
+
+[tasks.build]
+alias = "b"
+description = "Build the library for this machine"
+run = "swift build -Xswiftc -warnings-as-errors"
+
+[tasks.test]
+alias = "t"
+description = "Run the library's Swift Testing suite on this machine"
+run = "swift test -Xswiftc -warnings-as-errors"
+
+[tasks."test:consumer"]
+description = "Tag a snapshot v<version> and build and test Consumer/ against it through SwiftPM"
+run = "swift-verify-consumer"
+
+[tasks."build:platforms"]
+description = "Build the library for every other declared Apple platform at its deployment floor"
+run = [
+    "xcodebuild build -quiet -scheme core-effect-swift -derivedDataPath .build/xcode -destination generic/platform=iOS",
+    "xcodebuild build -quiet -scheme core-effect-swift -derivedDataPath .build/xcode -destination generic/platform=tvOS",
+    "xcodebuild build -quiet -scheme core-effect-swift -derivedDataPath .build/xcode -destination generic/platform=visionOS",
+    "xcodebuild build -quiet -scheme core-effect-swift -derivedDataPath .build/xcode -destination generic/platform=watchOS",
+]
+
+# Its own derived data, so it can run beside `build:platforms` without sharing a build database.
+# The archive lands in .build/docc/Build/Products/Debug/CoreEffect.doccarchive.
+[tasks.docs]
+description = "Build the DocC archive from the documentation comments; a broken symbol link fails"
+run = "xcodebuild docbuild -quiet -scheme core-effect-swift -derivedDataPath .build/docc -destination generic/platform=macOS OTHER_DOCC_FLAGS=--warnings-as-errors"
+
+[tasks."release:prepare"]
+description = "Open or update the release pull request from the change files (CI, on main)"
+# `--filter` gives Knope its token alone and validates only that item, so another component's
+# required items in a merged .env.schema never block a release.
+run = "varlock run --filter GITHUB_TOKEN -- knope prepare-release --verbose"
+
+[tasks.release]
+description = "Tag v<version> and publish the GitHub release (CI, when the release pull request merges)"
+run = "varlock run --filter GITHUB_TOKEN -- knope release --verbose"
+
+[tasks.status]
+description = "Where the work stands: current phase, next action, who acts, and Beads"
+run = "workbench workflow status --output text"
+
+[tasks.validate]
+description = "Check the project's records and its Workbench setup"
+run = ["workbench records validate --output text", "workbench project validate --output text"]
+
+[tasks."beads:sync"]
+description = "Sync this machine's Beads replica with the project's remote"
+run = "workbench beads sync --output text"
+
+[tasks."beads:claim"]
+description = "Claim a Beads item as this machine and confirm the claim survived a sync: `mise run beads:claim -- <id>`"
+run = "workbench beads claim --output text"
+
+[tasks."beads:close"]
+description = """Close a Beads item as this machine's claimant, then sync: `mise run beads:close -- <id> --reason "<reason>"`"""
+run = "workbench beads close --output text"

@@ -1,0 +1,70 @@
+# Knope owns this library's version, changelog, and releases. Change files in `.changeset/` are the
+# only source of version bumps: Scoped Commits subjects are not Conventional Commits.
+#
+# SwiftPM resolves versions from Git tags alone, and only from tags that are a semantic version
+# with an optional `v`. The single `[package]` form below tags `v<version>`, which SwiftPM
+# resolves; `[packages.<name>]` would tag `<name>/v<version>`, which SwiftPM ignores.
+#
+# A package without versioned files takes its version from the latest `v*` tag, so a later
+# `knope release` (after the release pull request merges) would find nothing new to tag. These
+# files carry the version instead, and Knope fails if they ever disagree.
+
+[package]
+versioned_files = [
+    # The installation snippet a consumer copies.
+    { path = "README.md", regex = 'from: "(?<version>[^"]+)"' },
+    # The fixture `mise run test:consumer` resolves through the tag `v<version>`.
+    { path = "Consumer/Package.swift", regex = 'from: "(?<version>[^"]+)"' },
+]
+changelog = "CHANGELOG.md"
+
+[changes]
+ignore_conventional_commits = true
+
+[release_notes]
+change_templates = [
+    "### $summary\n\n$details",
+    "* $summary by @$pr_author_login in #$pr_number",
+    "* $summary",
+]
+
+[github]
+owner = "corescript"
+repo = "core-effect-swift"
+
+# `.github/workflows/prepare-release.yml` runs this on every push to `main`: it keeps one release
+# pull request open from the `release` branch, showing the next version and its changelog entry.
+[[workflows]]
+name = "prepare-release"
+
+[[workflows.steps]]
+type = "Command"
+command = "git switch -c release"
+
+[[workflows.steps]]
+type = "PrepareRelease"
+
+[[workflows.steps]]
+type = "Command"
+command = "git commit -m \"release: prepare $version\""
+
+[[workflows.steps]]
+type = "Command"
+command = "git push --force --set-upstream origin release"
+
+[[workflows.steps]]
+type = "CreatePullRequest"
+base = "main"
+
+[workflows.steps.title]
+template = "release: prepare $version"
+
+[workflows.steps.body]
+template = "Merging this pull request releases core-effect-swift $version: `knope release` tags `v$version`, which SwiftPM resolves, and publishes the GitHub release with these notes.\n\n$changelog"
+
+# `.github/workflows/release.yml` runs this when the release pull request merges.
+[[workflows]]
+name = "release"
+
+[[workflows.steps]]
+type = "Release"
