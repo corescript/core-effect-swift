@@ -18,7 +18,8 @@ extension Queue {
     /// `min` of them (at most the capacity) are buffered.
     ///
     /// A queue that has ended yields what is left without waiting for `min`. A `min` or `max` of
-    /// `0` or less succeeds with no items at once.
+    /// `0` or less succeeds with no items at once. A `max` below `min` still waits for `min`
+    /// items, then takes `max` of them, as Effect's `takeBetween` does.
     public func take(min: Int, max: Int) -> Effect {
         guard min > 0, max > 0 else {
             return .suspend {
@@ -28,7 +29,7 @@ extension Queue {
                 return .failCause(cause)
             }
         }
-        return waitToTake(min: min, max: Swift.max(min, max), batch: true)
+        return waitToTake(min: min, max: max, batch: true)
     }
 
     private func waitToTake(min: Int, max: Int, batch: Bool) -> Effect {

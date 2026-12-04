@@ -34,6 +34,7 @@ public final class Subscription<Element: Sendable>: Sendable {
     ///
     /// It waits for at most the pubsub's capacity at once; a larger `min` is gathered over
     /// several waits, and an interruption between them drops what was gathered, as in Effect.
+    /// A `max` below `min` succeeds with no messages at once, as Effect's `takeBetween` does.
     public func take(min: Int, max: Int) -> Effect<[Element], Never, NoRequirements> {
         Effect(raw: raw.take(min: min, max: max).map(typedArray(Element.self)))
     }

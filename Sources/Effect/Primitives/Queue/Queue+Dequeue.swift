@@ -15,6 +15,9 @@ extension Queue {
 
     /// An effect that takes at most `max` items, waiting interruptibly until at least `min` of
     /// them (at most the capacity) are buffered.
+    ///
+    /// A queue that has ended yields what is left without waiting for `min`. A `max` below `min`
+    /// still waits for `min` items, then takes `max` of them, as Effect's `takeBetween` does.
     public func take(min: Int, max: Int) -> Effect<[Element], Failure, NoRequirements> {
         Effect(raw: raw.take(min: min, max: max).map(typedArray(Element.self)))
     }

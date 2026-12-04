@@ -14,6 +14,15 @@ struct PubSubTests {
         #expect(try await ints(subscription.take(min: 1, max: values.count)) == values)
     }
 
+    @Test("takeBetween with max below min takes nothing at once")
+    func takeBetweenMaxBelowMin() async throws {
+        let pubsub = PubSub()
+        let subscription = try await subscribe(pubsub)
+        #expect(try await value(pubsub.publishAll([1, 2, 3]), as: Bool.self))
+        #expect(try await ints(subscription.take(min: 2, max: 1)).isEmpty)
+        #expect(try await ints(subscription.takeAll) == [1, 2, 3])
+    }
+
     @Test(
         "sliding capacity delivers each retained message once per subscriber",
         arguments: [false, true],

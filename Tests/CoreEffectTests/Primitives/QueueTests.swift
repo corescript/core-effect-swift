@@ -139,6 +139,18 @@ struct QueueTests {
         #expect(try await ints(taker.join) == [1, 2])
     }
 
+    @Test("takeN with max below min waits for min items, then takes max of them")
+    func takeNMaxBelowMin() async throws {
+        let queue = Queue()
+        let taker = try await forkImmediately(queue.take(min: 3, max: 1))
+        #expect(queue.offerSync(1))
+        #expect(queue.offerSync(2))
+        #expect(taker.poll() == nil)
+        #expect(queue.offerSync(3))
+        #expect(try await ints(taker.join) == [1])
+        #expect(queue.countSync() == 2)
+    }
+
     @Test(
         "receiving does not miss an offer during the check-to-registration yield",
         arguments: [TakeKind.take, .takeN, .takeAll, .takeBetween, .peek]

@@ -48,9 +48,10 @@ extension PubSub {
         ///
         /// It waits for at most the pubsub's capacity at once; a larger `min` is gathered over
         /// several waits, and an interruption between them drops what was gathered, as in Effect.
+        /// A `max` below `min` succeeds with no messages at once, as Effect's `takeBetween` does.
         public func take(min: Int, max: Int) -> Effect {
             guard min > 0 else { return take(upTo: max) }
-            let max = Swift.max(min, max)
+            guard max >= min else { return .succeed([Any]()) }
             let capacity = pubsub.capacity
             guard min > capacity else { return waitToTake(min: min, max: max, batch: true) }
             return waitToTake(min: capacity, max: max, batch: true).flatMap { taken in
