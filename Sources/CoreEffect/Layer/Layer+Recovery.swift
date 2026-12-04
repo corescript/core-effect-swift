@@ -1,13 +1,3 @@
-/// A policy that reruns an effect after its typed failures, such as a schedule.
-///
-/// ``Layer/retry(_:)`` takes one; the schedules of the `Schedule` module conform.
-public protocol RetryPolicy: Sendable {
-    /// An effect that runs `effect`, runs it again after each typed failure while the policy
-    /// allows, waiting as the policy says in between, and fails as the last run did once the
-    /// policy stops. Defects and interruptions are not retried.
-    func retrying(_ effect: Effect) -> Effect
-}
-
 extension Layer {
     /// Returns a layer that builds this one, or on a typed failure the layer `handler` returns
     /// for the error, as ``Effect/catch(_:)`` recovers.
@@ -71,15 +61,16 @@ extension Layer {
         }
     }
 
-    /// Returns a layer that builds this one again after a typed failure while `policy` allows.
+    /// Returns a layer that builds this one again after a typed failure while `schedule` allows,
+    /// waiting between attempts as it says.
     ///
     /// Each attempt builds this layer anew rather than sharing the failed build, and a failed
     /// attempt releases what it acquired before the next begins; the layers it depends on are
     /// still shared through the memo map.
-    public func retry(_ policy: some RetryPolicy) -> Layer {
+    public func retry(_ schedule: Schedule) -> Layer {
         let attempt = unshared
         return .memoized { memoMap, scope in
-            policy.retrying(attempt.build(with: memoMap, in: scope))
+            attempt.build(with: memoMap, in: scope).retry(schedule)
         }
     }
 }

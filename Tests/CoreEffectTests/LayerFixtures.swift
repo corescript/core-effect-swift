@@ -59,13 +59,3 @@ enum LayerFixtures {
         )
     }
 }
-
-/// Retries an effect after a typed failure at most `times` times, at once.
-struct Recurs: RetryPolicy {
-    let times: Int
-
-    func retrying(_ effect: Effect) -> Effect {
-        guard times > 0 else { return effect }
-        return effect.catch { _ in Recurs(times: times - 1).retrying(effect) }
-    }
-}

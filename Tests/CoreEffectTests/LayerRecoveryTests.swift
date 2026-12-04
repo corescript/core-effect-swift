@@ -106,7 +106,7 @@ struct LayerRecoveryTests {
             log.record("acquire \(attempt)")
                 .andThen(attempt == 1 ? .fail("transient") : .succeed(attempt))
         }
-        let env = Layer.effect("Resource", build).retry(Recurs(times: 1))
+        let env = Layer.effect("Resource", build).retry(.recurs(1))
         let context = try await value(Fixtures.buildScoped(env), as: Context.self)
         #expect(context["Resource"] as? Int == 2)
         #expect(log.entries == ["acquire 1", "release 1", "acquire 2", "release 2"])
@@ -116,7 +116,7 @@ struct LayerRecoveryTests {
     func retryGivesUp() async throws {
         let attempts = Fixtures.Counter()
         let env = Layer.effect("Resource", .suspend { .fail("attempt \(attempts.increment())") })
-            .retry(Recurs(times: 2))
+            .retry(.recurs(2))
         let exit = await runExit(Fixtures.buildScoped(env))
         #expect(exit.cause?.firstError as? String == "attempt 3")
         #expect(attempts.value == 3)
