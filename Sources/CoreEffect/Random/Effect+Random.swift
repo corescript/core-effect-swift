@@ -9,7 +9,8 @@ extension Effect {
         withRandom { $0.nextDouble() }
     }
 
-    /// An effect that succeeds with a random `Int` over the whole range of `Int`.
+    /// An effect that succeeds with a random `Int` from ``Random/nextInt()``, as Effect's
+    /// `Random.nextInt`: a safe integer for Effect's generators.
     public static var randomInt: Effect {
         withRandom { $0.nextInt() }
     }

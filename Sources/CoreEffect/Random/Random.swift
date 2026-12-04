@@ -5,7 +5,8 @@
 /// operation of the runtime, the `Effect.random…` effects and ``Schedule/jittered()``, goes
 /// through it.
 public protocol Random: Sendable {
-    /// The next random integer, uniformly distributed over all of `Int`.
+    /// The next random integer; Effect's generators draw a safe integer, uniformly distributed in
+    /// `-(2^53 - 1)...(2^53 - 1)`, so the values round-trip through JavaScript numbers.
     func nextInt() -> Int
 
     /// The next random number, uniformly distributed in `0..<1`.
@@ -34,10 +35,12 @@ public struct LiveRandom: Random {
     /// Creates the system generator.
     public init() {}
 
-    /// A random integer from the system generator.
+    /// A random safe integer from the system generator, uniformly distributed in
+    /// `-(2^53 - 1)...(2^53 - 1)`, as Effect's.
     public func nextInt() -> Int {
         var generator = SystemRandomNumberGenerator()
-        return Int(truncatingIfNeeded: generator.next())
+        let maxSafe = 9_007_199_254_740_991
+        return Int.random(in: -maxSafe...maxSafe, using: &generator)
     }
 
     /// A random number in `0..<1` from the system generator.
