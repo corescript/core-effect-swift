@@ -11,6 +11,8 @@ import Synchronization
 /// fiber runs, the time reads as its sleeper's deadline. An interrupted sleep leaves the clock at
 /// once, so it is never woken.
 public final class TestClock: Clock {
+    /// The clock ``withLive(_:)`` runs effects on.
+    public let liveClock: any Clock
     private let state: Mutex<State>
 
     private struct State {
@@ -25,8 +27,10 @@ public final class TestClock: Clock {
         let resume: @Sendable (Effect) -> Void
     }
 
-    /// A clock reading `initialTime`, with no sleepers.
-    public init(initialTime: Instant = .epoch) {
+    /// A clock reading `initialTime`, with no sleepers, whose ``withLive(_:)`` escapes to
+    /// `liveClock`.
+    public init(initialTime: Instant = .epoch, liveClock: any Clock = LiveClock()) {
+        self.liveClock = liveClock
         state = Mutex(State(now: initialTime))
     }
 
@@ -134,6 +138,15 @@ extension TestClock {
     /// Setting an earlier time moves the clock back and wakes no one.
     public static func setTime(to instant: Instant) -> Effect {
         withTestRuntime { clock, executor in clock.run(until: { _ in instant }, on: executor) }
+    }
+
+    /// Runs `effect` on the test clock's ``liveClock``, so its sleeps and time reads use real
+    /// time, as Effect's `TestClock.withLive`; dies with a ``TestRuntimeDefect`` outside a test
+    /// runtime.
+    public static func withLive(_ effect: Effect) -> Effect {
+        current.flatMap { clock in
+            effect.locally(References.clock, (clock as! TestClock).liveClock)
+        }
     }
 
     /// An effect that succeeds with the test runtime's ``TestClock``, and dies with a

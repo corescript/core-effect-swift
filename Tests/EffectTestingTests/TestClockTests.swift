@@ -258,6 +258,15 @@ struct TestClockTests {
         #expect(exit.cause?.firstDefect as? TestRuntimeDefect == .notATestExecutor)
     }
 
+    @Test("withLive runs an effect on the live clock")
+    func withLiveUsesLiveClock() async throws {
+        let program = TestClock.withLive(Effect.clock.map { $0 is LiveClock })
+        #expect(try await testValue(program, as: Bool.self))
+        let started = ContinuousClock.now
+        _ = try await runTest(TestClock.withLive(.sleep(for: .milliseconds(10))))
+        #expect(ContinuousClock.now - started >= .milliseconds(10))
+    }
+
     @Test("sleeps due at the same deadline wake in registration order")
     func tiesWakeInRegistrationOrder() async throws {
         let events = Events()
