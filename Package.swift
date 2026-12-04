@@ -27,6 +27,7 @@ let package = Package(
         .library(name: "CoreEffect", targets: ["CoreEffect"]),
         .library(name: "CoreEffectTesting", targets: ["CoreEffectTesting"]),
         .library(name: "Effect", targets: ["Effect"]),
+        .library(name: "EffectTesting", targets: ["EffectTesting"]),
     ],
     dependencies: [
         .package(url: "https://github.com/swiftlang/swift-syntax.git", from: "604.0.0")
@@ -55,6 +56,11 @@ let package = Package(
             dependencies: ["CoreEffect"],
             swiftSettings: swiftSettings
         ),
+        .target(
+            name: "EffectTesting",
+            dependencies: ["Effect", "CoreEffectTesting"],
+            swiftSettings: swiftSettings
+        ),
         // CS-0001's gate-5 measurements; `mise run bench` runs them in release.
         .executableTarget(
             name: "EffectBenchmarks",
@@ -81,7 +87,12 @@ let package = Package(
         .testTarget(name: "CompileFailTests", swiftSettings: swiftSettings),
         .testTarget(
             name: "EffectTests",
-            dependencies: ["Effect", "CoreEffect"],
+            dependencies: ["Effect", "CoreEffect", "EffectTesting"],
+            swiftSettings: swiftSettings
+        ),
+        .testTarget(
+            name: "EffectTestingTests",
+            dependencies: ["Effect", "EffectTesting"],
             swiftSettings: swiftSettings
         ),
         .testTarget(
