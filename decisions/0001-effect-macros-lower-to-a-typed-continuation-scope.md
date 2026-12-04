@@ -39,7 +39,7 @@ Every continuation returns `Effect<Success, Failure, Requirements>`. Each yielde
 
 A nested block lowers to `__nestedBlock(success:failing:requiring:_:)`. `success` is the block's body as written, with each `#yield(x)` replaced by `__yieldPlaceholder(x)` and each block nested in it by `__blockPlaceholder` or `__scopedBlockPlaceholder`. Swift infers the block's success type from that closure, as it does for the macro; it never runs. A channel the nested block does not name, with `failing:` or `requiring:`, is the enclosing block's, `__scope.failureType` or `__scope.requirementsType`. A block at the top level that names neither takes them from its contextual type, or `Never` and `NoRequirements` without one. To resolve without a contextual type, `#effect`, `#scoped` and `#scopedEffect` each declare an overload with `failing:` only and one with `requiring:` only. `Effect.__gen`, `Effect.__scopedGen` and `ScopedEffect.__gen` each have a single overload: their channels always come from the macro's type, the function's return type, or `__nestedBlock`.
 
-The macro declarations drop `@_disfavoredOverload`.
+The macro declarations drop `@_disfavoredOverload`. Their body closures are `() async throws -> Success`, not CS-0001's `() throws -> Success`, so that Swift's first type-check accepts `await` and `try` and the macro reports each with its rewrite (`Effect.async`, `Effect.try`); the closure never runs. `defer { … }` lowers to a finalizer of the statements after it, which runs whether they succeed, fail or are interrupted; unlike CS-0001's `Effect.sync` wrapping, its body may `#yield`.
 
 ## Consequences
 
