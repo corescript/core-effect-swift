@@ -12,15 +12,15 @@ let swiftSettings: [SwiftSetting] = [
 
 let package = Package(
     name: "core-effect-swift",
-    // The deployment floors Xcode 27 recommends (each SDK's `RecommendedDeploymentTarget`). Raise
-    // one only when the library adopts an API that needs it; `mise run build:platforms` proves
-    // every floor still compiles. Linux has no floor to declare; CI's `linux` job tests it.
+    // The runtime needs `Synchronization.Mutex` and `TaskExecutor`, which first ship in these
+    // releases; `mise run build:platforms` proves every floor still compiles. Linux has no floor to
+    // declare; CI's `linux` job tests it.
     platforms: [
-        .iOS(.v17),
-        .macOS(.v14),
-        .tvOS(.v17),
+        .iOS(.v18),
+        .macOS(.v15),
+        .tvOS(.v18),
         .visionOS(.v2),
-        .watchOS(.v10),
+        .watchOS(.v11),
     ],
     products: [
         .library(name: "CoreEffect", targets: ["CoreEffect"])

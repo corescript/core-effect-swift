@@ -8,7 +8,7 @@ import PackageDescription
 // Knope keeps the version below equal to the latest release; see `knope.toml`.
 let package = Package(
     name: "core-effect-swift-consumer",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS(.v15)],
     dependencies: [
         .package(url: "https://github.com/corescript/core-effect-swift.git", from: "0.0.0")
     ],

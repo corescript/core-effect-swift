@@ -2,7 +2,7 @@
 
 The Swift-first projection of [Effect](https://effect.website) 4. `CoreEffect` is the erased fiber runtime that CoreScript's Swift back end compiles TypeScript against; the typed `Effect` API for hand-written Swift lands over it with [CS-0001](https://github.com/corescript/evolution/pull/5) in `corescript/evolution`, which specifies the projection. [`VISION.md`](VISION.md) carries the long answer.
 
-The package supports iOS 17, macOS 14, tvOS 17, visionOS 2, and watchOS 10 or later, and Linux, and is built with Swift 6.
+The package supports iOS 18, macOS 15, tvOS 18, visionOS 2, and watchOS 11 or later, and Linux, and is built with Swift 6.
 
 ## Installation
 
