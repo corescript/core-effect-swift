@@ -1,8 +1,10 @@
 import CoreEffect
+import EffectTesting
 import Testing
 
 /// The cross-runtime conformance suite of `corescript/core-effect-conformance`, run against
-/// `CoreEffect` for every scenario whose capabilities this adapter claims.
+/// `CoreEffect` for every scenario whose capabilities this adapter claims, each on a fresh test
+/// runtime whose clock starts at 0, as the suite requires.
 @Suite("Conformance")
 struct ConformanceTests {
     @Test("Every vendored scenario loads")
@@ -15,7 +17,7 @@ struct ConformanceTests {
     func scenario(_ scenario: Scenario) async throws {
         let run = ScenarioRun(scenario)
         let program = try Environment(run: run).interpret(scenario.program)
-        let exit = await Effect.runExit(program)
+        let exit = await TestRuntime().runExit(program)
         let outcome = try Normalization.outcome(exit, expected: scenario.expected.exit)
         #expect(outcome == scenario.expected.exit)
         #expect(run.recordedEvents == scenario.expected.events)
