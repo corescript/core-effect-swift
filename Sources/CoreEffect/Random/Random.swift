@@ -6,7 +6,8 @@
 /// through it.
 public protocol Random: Sendable {
     /// The next random integer; Effect's generators draw a safe integer, uniformly distributed in
-    /// `-(2^53 - 1)...(2^53 - 1)`, so the values round-trip through JavaScript numbers.
+    /// `-(2^53 - 1)...(2^53 - 1)`, so the values round-trip through JavaScript numbers. Where
+    /// `Int` has 32 bits (watchOS on `arm64_32`), the range is `Int`'s own.
     func nextInt() -> Int
 
     /// The next random number, uniformly distributed in `0..<1`.
@@ -24,6 +25,12 @@ extension Random {
     }
 }
 
+extension Int {
+    /// The largest integer a JavaScript number holds exactly, `2^53 - 1`, or `Int.max` where
+    /// `Int` is narrower.
+    static let maxSafeInteger = Int(clamping: Int64(9_007_199_254_740_991))
+}
+
 extension References {
     /// The generator random effects draw from; an `any` ``Random``, by default ``LiveRandom``.
     public static let random = Reference("effect/Random") { LiveRandom() as any Random }
@@ -39,8 +46,7 @@ public struct LiveRandom: Random {
     /// `-(2^53 - 1)...(2^53 - 1)`, as Effect's.
     public func nextInt() -> Int {
         var generator = SystemRandomNumberGenerator()
-        let maxSafe = 9_007_199_254_740_991
-        return Int.random(in: -maxSafe...maxSafe, using: &generator)
+        return Int.random(in: -Int.maxSafeInteger...Int.maxSafeInteger, using: &generator)
     }
 
     /// A random number in `0..<1` from the system generator.

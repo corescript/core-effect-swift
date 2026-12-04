@@ -40,8 +40,8 @@ public final class SeededRandom: Random {
 
     /// Maps a draw in `0..<1` onto the safe integers, as Effect's `nextIntUnsafe`.
     static func safeInteger(from draw: Double) -> Int {
-        let maxSafe = 9_007_199_254_740_991
-        return Int((draw * Double(2 * maxSafe + 1)).rounded(.down)) - maxSafe
+        let maxSafe = Int.maxSafeInteger
+        return Int((draw * (2 * Double(maxSafe) + 1)).rounded(.down)) - maxSafe
     }
 }
 
