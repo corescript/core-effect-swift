@@ -99,13 +99,13 @@ public final class PubSub: Sendable {
     /// publisher never publishes. Shutting the pubsub down interrupts waiting publishers.
     public func publish(_ message: Any) -> Effect {
         let message = Box(message)
-        return .admission(
-            { resume in
+        return .claimableAdmission(
+            { waker in
                 self.update { state in
                     switch state.publish(message) {
                     case .accepted: .ready(.succeed(true))
                     case .rejected: .ready(.succeed(false))
-                    case .full: .waiting(state.publishers.append(Self.buffer([message]), resume))
+                    case .full: .waiting(state.publishers.append(Self.buffer([message]), waker))
                     }
                 }
             },
@@ -120,12 +120,12 @@ public final class PubSub: Sendable {
     /// the rest, which interruption withdraws.
     public func publishAll(_ messages: [Any]) -> Effect {
         let messages = messages.map(Box.init)
-        return .admission(
-            { resume in
+        return .claimableAdmission(
+            { waker in
                 self.update { state in
                     let (published, waiting) = state.publishAll(messages)
                     guard !waiting.isEmpty else { return .ready(.succeed(published)) }
-                    return .waiting(state.publishers.append(Self.buffer(waiting), resume))
+                    return .waiting(state.publishers.append(Self.buffer(waiting), waker))
                 }
             },
             cancel: { id in self.update { _ = $0.publishers.remove(id) } }

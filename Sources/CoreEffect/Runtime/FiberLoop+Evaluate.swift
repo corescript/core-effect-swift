@@ -28,7 +28,9 @@ extension FiberLoop {
         case .context:
             return .next(.succeed(Box(context)))
         case .callback(let register):
-            return suspend(register)
+            return suspend { suspension in try register { suspension.resume($0) } }
+        case .claimableCallback(let register):
+            return suspend { suspension in try register(Waker(suspension: suspension)) }
         case .yieldNow:
             return canYield ? .yield : .next(.succeed(.void))
         case .generator(let makeGenerator):
@@ -91,13 +93,11 @@ extension FiberLoop {
     }
 
     /// Registers a callback and suspends until it, or an interruption, resumes the fiber.
-    private func suspend(
-        _ register: @Sendable (@escaping @Sendable (Effect) -> Void) throws -> Effect?
-    ) -> Evaluation {
+    private func suspend(_ register: (Suspension) throws -> Effect?) -> Evaluation {
         let suspension = Suspension()
         let canceller: Effect?
         do {
-            canceller = try register { suspension.resume($0) }
+            canceller = try register(suspension)
         } catch {
             return .next(.fail(.defect(error)))
         }
@@ -106,7 +106,7 @@ extension FiberLoop {
         if let resumed = suspension.takeIfResumed() { return evaluate(resumed) }
         if let canceller { stack.append(.canceller(canceller)) }
         if let cause = fiber.beginSuspension(suspension, interruptible: interruptible) {
-            suspension.resume(.failCause(cause))
+            suspension.interrupt(with: .failCause(cause))
         }
         return .suspend(suspension)
     }

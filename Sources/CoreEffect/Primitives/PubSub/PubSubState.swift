@@ -106,9 +106,17 @@ struct PubSubState {
 
     /// Moves waiting publishers' items into the buffer while it has room, oldest first; returns
     /// whether it moved any.
+    ///
+    /// A publisher an interruption has ended is dropped instead: its fiber withdraws it. Its last
+    /// item claims the wait first, so an interrupted publisher never publishes that item.
     private mutating func admitPublishers() -> Bool {
         var admitted = false
         while messages.count < capacity, var publisher = publishers.waiters.first {
+            let isLast = publisher.request.count <= 1
+            guard isLast ? publisher.claim() : publisher.isWaiting else {
+                publishers.waiters.removeFirst()
+                continue
+            }
             if let item = publisher.request.removeFirst() {
                 append(item)
                 admitted = true

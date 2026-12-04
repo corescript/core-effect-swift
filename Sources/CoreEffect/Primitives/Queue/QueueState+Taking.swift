@@ -16,10 +16,8 @@ extension QueueState {
     /// Takes the next item of a waiting offer directly: a queue without capacity hands items
     /// from offer to take.
     private mutating func takeFromOffer() -> Box? {
-        guard capacity == 0, let offer = offers.waiters.first else { return nil }
-        let item = offer.request.items[offer.request.offset]
-        advanceFirstOffer()
-        return item
+        guard capacity == 0 else { return nil }
+        return takeOfferItem()
     }
 
     /// Takes every buffered item, or one item of a waiting offer when nothing is buffered.

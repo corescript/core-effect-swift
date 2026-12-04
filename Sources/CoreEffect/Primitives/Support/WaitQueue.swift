@@ -6,6 +6,17 @@ struct WaitQueue<Request> {
         let id: Int
         var request: Request
         let resume: @Sendable (Effect) -> Void
+        /// The wait itself, when the primitive claims it before acting on it.
+        let waker: Waker?
+
+        /// Whether the fiber still waits: no interruption has ended its wait.
+        var isWaiting: Bool { waker?.isWaiting ?? true }
+
+        /// Claims the wait, so that only the primitive ends it; `false` when an interruption
+        /// has already ended it.
+        func claim() -> Bool {
+            waker?.claim() ?? true
+        }
     }
 
     var waiters: [Waiter] = []
@@ -18,7 +29,15 @@ struct WaitQueue<Request> {
     mutating func append(_ request: Request, _ resume: @escaping @Sendable (Effect) -> Void) -> Int
     {
         defer { nextID += 1 }
-        waiters.append(Waiter(id: nextID, request: request, resume: resume))
+        waiters.append(Waiter(id: nextID, request: request, resume: resume, waker: nil))
+        return nextID
+    }
+
+    /// Adds a waiter whose wait the primitive may claim at the back and returns its ID.
+    mutating func append(_ request: Request, _ waker: Waker) -> Int {
+        defer { nextID += 1 }
+        let resume: @Sendable (Effect) -> Void = { waker.resume($0) }
+        waiters.append(Waiter(id: nextID, request: request, resume: resume, waker: waker))
         return nextID
     }
 
@@ -98,6 +117,29 @@ extension Effect {
                 return .sync { cancel(id) }
             }
         }
+    }
+
+    /// An effect that asks a primitive to admit the fiber, as ``admission(_:cancel:)`` does, for
+    /// a request whose admission the primitive cannot give back, such as an offer.
+    ///
+    /// `admit` registers the fiber's ``Waker``. Before the primitive acts on a waiting request,
+    /// it claims the wait, skipping a waiter an interruption has already ended; a claimed waiter
+    /// receives what the primitive resumes it with even if it is interrupted meanwhile.
+    static func claimableAdmission(
+        _ admit: @escaping @Sendable (_ waker: Waker) -> Admission,
+        cancel: @escaping @Sendable (Int) -> Void
+    ) -> Effect {
+        Effect(
+            .claimableCallback { waker in
+                switch admit(waker) {
+                case .ready(let effect):
+                    waker.resume(effect)
+                    return nil
+                case .waiting(let id):
+                    return .sync { cancel(id) }
+                }
+            }
+        )
     }
 
     /// An effect that runs `body` and continues with the effect it returns in the same step, so

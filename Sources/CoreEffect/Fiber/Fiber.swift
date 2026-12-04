@@ -93,6 +93,6 @@ public final class Fiber: Sendable {
             return (active.suspension, cause)
         }
         guard let (suspension, cause) = target else { return }
-        suspension.resume(Effect.failCause(cause))
+        suspension.interrupt(with: Effect.failCause(cause))
     }
 }

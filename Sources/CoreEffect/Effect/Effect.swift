@@ -32,6 +32,8 @@ enum Primitive: Sendable {
     case withLoop(@Sendable (FiberLoop) throws -> Effect)
     case context
     case callback(@Sendable (@escaping @Sendable (Effect) -> Void) throws -> Effect?)
+    /// A callback whose registration receives the wait itself, so a primitive can claim it.
+    case claimableCallback(@Sendable (Waker) throws -> Effect?)
     case yieldNow
     case generator(@Sendable () throws -> any Generator<Effect, Any, Any>)
     case uninterruptibleMask(@Sendable (@escaping @Sendable (Effect) -> Effect) throws -> Effect)

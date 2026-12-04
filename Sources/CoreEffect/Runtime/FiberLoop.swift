@@ -38,14 +38,21 @@ final class FiberLoop {
     }
 
     /// Runs from `start` until the fiber finishes, suspends or must yield.
-    func run(_ start: Instruction) -> Outcome {
+    ///
+    /// With `deliversFirst`, `start` is the resumption of a claimed wait, which takes its first
+    /// step before the loop notices an interruption, as it would at registration.
+    func run(_ start: Instruction, deliversFirst: Bool = false) -> Outcome {
         var instruction = start
+        var defersInterruption = deliversFirst
         while true {
             let interruptions = fiber.interruptionCount
-            if interruptions != seenInterruptions, noticesInterruption(before: instruction) {
+            if interruptions != seenInterruptions, !defersInterruption,
+                noticesInterruption(before: instruction)
+            {
                 seenInterruptions = interruptions
                 if interruptible { instruction = .fail(fiber.interruptedCause) }
             }
+            defersInterruption = false
             switch instruction {
             case .evaluate(let effect):
                 switch evaluate(effect) {

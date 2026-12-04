@@ -60,7 +60,7 @@ extension FiberLoop {
                 case .suspended(let suspension):
                     let effect = await suspension.wait()
                     fiber.endSuspension()
-                    outcome = run(.evaluate(effect))
+                    outcome = run(.evaluate(effect), deliversFirst: suspension.isClaimed)
                 case .yielded(let instruction):
                     await Task.yield()
                     outcome = run(instruction)

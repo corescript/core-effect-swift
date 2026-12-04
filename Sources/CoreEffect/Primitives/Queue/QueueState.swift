@@ -118,20 +118,32 @@ struct QueueState {
 
     /// Moves waiting offers' items into the room takes have made, oldest first.
     mutating func admitOffers() {
-        while hasRoom, let offer = offers.waiters.first {
-            items.append(offer.request.items[offer.request.offset])
-            advanceFirstOffer()
+        while hasRoom, let item = takeOfferItem() {
+            items.append(item)
         }
     }
 
-    /// Counts one item of the oldest waiting offer as delivered, settling the offer once all of
-    /// its items are.
-    mutating func advanceFirstOffer() {
-        offers.waiters[0].request.offset += 1
-        let offer = offers.waiters[0]
-        guard offer.request.offset == offer.request.items.count else { return }
-        offers.waiters.removeFirst()
-        wakeups.resume(offer.resume, with: .succeed(offer.request.batch ? [Any]() : true))
+    /// Takes the next item of the oldest waiting offer, settling the offer once all of its items
+    /// are taken; `nil` when no offer waits.
+    ///
+    /// An offer an interruption has ended is dropped instead: its fiber withdraws it. The offer's
+    /// last item claims the wait first, so a settled offer reaches its fiber even if the fiber is
+    /// interrupted meanwhile: an interrupted offer never enqueues its item.
+    mutating func takeOfferItem() -> Box? {
+        while let offer = offers.waiters.first {
+            let isLast = offer.request.offset + 1 == offer.request.items.count
+            guard isLast ? offer.claim() : offer.isWaiting else {
+                offers.waiters.removeFirst()
+                continue
+            }
+            offers.waiters[0].request.offset += 1
+            if isLast {
+                offers.waiters.removeFirst()
+                wakeups.resume(offer.resume, with: .succeed(offer.request.batch ? [Any]() : true))
+            }
+            return offer.request.items[offer.request.offset]
+        }
+        return nil
     }
 
     mutating func cancelOffer(_ id: Int) {

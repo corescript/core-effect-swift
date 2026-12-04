@@ -14,14 +14,14 @@ extension Queue {
     public func offer(_ item: Any) -> Effect {
         let item = Box(item)
         guard strategy == .suspend else { return .sync { self.offerSync(item.value) } }
-        return .admission(
-            { resume in
+        return .claimableAdmission(
+            { waker in
                 self.update { state in
                     switch state.offer(item) {
                     case .accepted: .ready(.succeed(true))
                     case .rejected: .ready(.succeed(false))
                     case .full:
-                        .waiting(state.offers.append(.init(items: [item], batch: false), resume))
+                        .waiting(state.offers.append(.init(items: [item], batch: false), waker))
                     }
                 }
             },
@@ -47,14 +47,14 @@ extension Queue {
     /// taken the rest, which interruption withdraws. A queue that has ended rejects them all.
     public func offerAll(_ items: [Any]) -> Effect {
         let items = items.map(Box.init)
-        return .admission(
-            { resume in
+        return .claimableAdmission(
+            { waker in
                 self.update { state in
                     let (rejected, waiting) = state.offerAll(items)
                     guard !waiting.isEmpty else {
                         return .ready(.succeed(rejected.map(\.value)))
                     }
-                    return .waiting(state.offers.append(.init(items: waiting, batch: true), resume))
+                    return .waiting(state.offers.append(.init(items: waiting, batch: true), waker))
                 }
             },
             cancel: { id in self.update { $0.cancelOffer(id) } }
