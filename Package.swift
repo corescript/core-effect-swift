@@ -24,7 +24,8 @@ let package = Package(
         .watchOS(.v11),
     ],
     products: [
-        .library(name: "CoreEffect", targets: ["CoreEffect"])
+        .library(name: "CoreEffect", targets: ["CoreEffect"]),
+        .library(name: "EffectTesting", targets: ["EffectTesting"]),
     ],
     dependencies: [
         .package(url: "https://github.com/swiftlang/swift-syntax.git", from: "604.0.0")
@@ -43,14 +44,24 @@ let package = Package(
             ],
             swiftSettings: swiftSettings
         ),
-        .testTarget(
-            name: "CoreEffectTests",
+        .target(
+            name: "EffectTesting",
             dependencies: ["CoreEffect"],
             swiftSettings: swiftSettings
         ),
         .testTarget(
+            name: "CoreEffectTests",
+            dependencies: ["CoreEffect", "EffectTesting"],
+            swiftSettings: swiftSettings
+        ),
+        .testTarget(
+            name: "EffectTestingTests",
+            dependencies: ["CoreEffect", "EffectTesting"],
+            swiftSettings: swiftSettings
+        ),
+        .testTarget(
             name: "ConformanceTests",
-            dependencies: ["CoreEffect"],
+            dependencies: ["CoreEffect", "EffectTesting"],
             resources: [.copy("Fixtures")],
             swiftSettings: swiftSettings
         ),
