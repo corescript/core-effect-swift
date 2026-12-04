@@ -105,4 +105,14 @@ struct ConstructorTests {
         let (first, second) = try await Effect.run(ids)
         #expect(first == second)
     }
+
+    @Test("Effect.fn runs the function's effect in a span named after it")
+    func fn() async throws {
+        let find = Effect.fn("findCart") { (id: Int) in
+            id > 0 ? Effect<Int, TestError, NoRequirements>.succeed(id) : .fail(TestError("bad"))
+        }
+        #expect(try await Effect.run(find(3)) == 3)
+        let report = try #require(await runExit(find(0)).cause).formattedDescription()
+        #expect(report.contains("at findCart (EffectTests/ConstructorTests.swift:"))
+    }
 }
