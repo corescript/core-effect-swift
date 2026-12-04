@@ -9,12 +9,12 @@ import Synchronization
 /// fibers take turns in FIFO order, and as an actor's serial executor (see ``Worker``) it confines
 /// the actor to its thread. The thread stops once the executor is released.
 public final class FIFOExecutor: SerialExecutor, TaskExecutor, Sendable {
-    /// The name of the executor's thread.
+    /// The executor's label, which also names its thread where the platform reports thread names.
     public let label: String
     private let jobs = Mutex(JobQueue())
     private let available = DispatchSemaphore(value: 0)
 
-    /// Creates an executor and starts its thread, named `label`.
+    /// Creates an executor labelled `label` and starts its thread.
     public init(label: String) {
         self.label = label
         let thread = Thread { [weak self, available] in
