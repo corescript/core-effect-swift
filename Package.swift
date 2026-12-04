@@ -78,6 +78,7 @@ let package = Package(
             resources: [.copy("Fixtures")],
             swiftSettings: swiftSettings
         ),
+        .testTarget(name: "CompileFailTests", swiftSettings: swiftSettings),
         .testTarget(
             name: "EffectTests",
             dependencies: ["Effect", "CoreEffect"],
