@@ -26,12 +26,18 @@ let package = Package(
     products: [
         .library(name: "CoreEffect", targets: ["CoreEffect"]),
         .library(name: "CoreEffectTesting", targets: ["CoreEffectTesting"]),
+        .library(name: "Effect", targets: ["Effect"]),
     ],
     dependencies: [
         .package(url: "https://github.com/swiftlang/swift-syntax.git", from: "604.0.0")
     ],
     targets: [
         .target(name: "CoreEffect", swiftSettings: swiftSettings),
+        .target(
+            name: "Effect",
+            dependencies: ["CoreEffect", "EffectMacros"],
+            swiftSettings: swiftSettings
+        ),
         .macro(
             name: "EffectMacros",
             dependencies: [
@@ -70,6 +76,11 @@ let package = Package(
             name: "ConformanceTests",
             dependencies: ["CoreEffect", "CoreEffectTesting"],
             resources: [.copy("Fixtures")],
+            swiftSettings: swiftSettings
+        ),
+        .testTarget(
+            name: "EffectTests",
+            dependencies: ["Effect", "CoreEffect"],
             swiftSettings: swiftSettings
         ),
         .testTarget(
