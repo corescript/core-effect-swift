@@ -17,3 +17,25 @@ func storedElement<Element>(_ value: Any, as _: Element.Type) -> Element {
     }
     return element
 }
+
+/// The transform of an erased `CoreEffect.Fiber` into a typed fiber, for an erased effect's
+/// `map`.
+func typedFiber<Success: Sendable, Failure: Error>(
+    _: Success.Type,
+    _: Failure.Type
+) -> @Sendable (Any) throws -> Any {
+    { fiber in Fiber<Success, Failure>(raw: try unbox(fiber, as: RawFiber.self)) }
+}
+
+/// The transform of an erased `Optional<CoreEffect.Fiber>` into an optional typed fiber, for an
+/// erased effect's `map`.
+func typedOptionalFiber<Success: Sendable, Failure: Error>(
+    _: Success.Type,
+    _: Failure.Type
+) -> @Sendable (Any) throws -> Any {
+    { value in
+        try unbox(value, as: Any?.self).map { fiber in
+            Fiber<Success, Failure>(raw: try unbox(fiber, as: RawFiber.self))
+        } as Any
+    }
+}
