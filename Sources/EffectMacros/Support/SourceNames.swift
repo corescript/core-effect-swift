@@ -36,6 +36,24 @@ func enclosingTypeNames(in context: some MacroExpansionContext) -> [String] {
     }
 }
 
+/// Whether a macro use is inside a generic function or type, or a protocol, where Swift does
+/// not allow the local types some expansions declare.
+func isInGenericContext(_ context: some MacroExpansionContext) -> Bool {
+    context.lexicalContext.contains { node in
+        switch node.as(SyntaxEnum.self) {
+        case .functionDecl(let decl): decl.genericParameterClause != nil
+        case .initializerDecl(let decl): decl.genericParameterClause != nil
+        case .subscriptDecl(let decl): decl.genericParameterClause != nil
+        case .structDecl(let decl): decl.genericParameterClause != nil
+        case .classDecl(let decl): decl.genericParameterClause != nil
+        case .enumDecl(let decl): decl.genericParameterClause != nil
+        case .actorDecl(let decl): decl.genericParameterClause != nil
+        case .protocolDecl: true
+        default: false
+        }
+    }
+}
+
 /// `"Module::Outer.Inner.name"`, the identifier `@EffectFn` and `@Service` derive for a
 /// declaration, as a string literal expression.
 func derivedIdentifier(

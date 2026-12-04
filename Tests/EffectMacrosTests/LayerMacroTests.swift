@@ -85,16 +85,20 @@ struct LayerMacroTests {
             struct Empty: Sendable {}
             @Layer
             struct Twice: ProvidesLogger, ProvidesLogger {}
+            @Layer
+            struct Generic<Value>: ProvidesLogger {}
             """#,
             expandsTo: #"""
                 enum NotAStruct: ProvidesLogger {}
                 struct Empty: Sendable {}
                 struct Twice: ProvidesLogger, ProvidesLogger {}
+                struct Generic<Value>: ProvidesLogger {}
                 """#,
             diagnostics: [
                 diagnostic(.layerDeclaration, line: 1, column: 1),
                 diagnostic(.layerWithoutServices, line: 4, column: 8),
                 diagnostic(.duplicateService("Logger"), line: 6, column: 8),
+                diagnostic(.genericLayer, line: 8, column: 8),
             ],
             macros: ["Layer"]
         )

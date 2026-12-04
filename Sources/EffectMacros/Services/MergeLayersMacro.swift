@@ -17,6 +17,9 @@ public struct MergeLayersMacro: ExpressionMacro {
         of node: some FreestandingMacroExpansionSyntax,
         in context: some MacroExpansionContext
     ) throws -> ExprSyntax {
+        guard !isInGenericContext(context) else {
+            throw diagnosticsError(.genericContext("mergeLayers"), at: node)
+        }
         guard let merged = node.arguments.first, merged.label?.text == "as",
             let composition = metatypeOperand(merged.expression),
             let services = requirementServices(composition), !services.isEmpty

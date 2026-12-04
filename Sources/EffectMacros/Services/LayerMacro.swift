@@ -21,6 +21,9 @@ public struct LayerMacro: MemberMacro {
         guard let decl = declaration.as(StructDeclSyntax.self) else {
             throw diagnosticsError(.layerDeclaration, at: node)
         }
+        guard decl.genericParameterClause == nil else {
+            throw diagnosticsError(.genericLayer, at: decl.name)
+        }
         let inherited = decl.inheritanceClause?.inheritedTypes ?? []
         let services = inherited.compactMap { ServiceName(requirement: $0.type.trimmedDescription) }
         guard !services.isEmpty else {

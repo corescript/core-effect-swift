@@ -174,6 +174,21 @@ extension EffectMacroMessage {
         """
     )
 
+    static let genericLayer = Self(
+        "genericLayer",
+        "a '@Layer' struct cannot be generic: it names one set of services"
+    )
+
+    static func genericContext(_ macro: String) -> Self {
+        Self(
+            "genericContext",
+            """
+            '#\(macro)' cannot be used in a generic context, because its expansion declares a \
+            local type; move it into a non-generic function, or merge layers with '@Layer'
+            """
+        )
+    }
+
     static let mergedComposition = Self(
         "mergedComposition",
         """

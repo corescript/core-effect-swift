@@ -138,4 +138,40 @@ struct CompositionMacroTests {
             ]
         )
     }
+
+    @Test("The macros declaring a local type report a generic context, which Swift rejects")
+    func genericContext() {
+        assertExpansion(
+            #"""
+            func assemble<Value>(_ value: Value) -> Layer<any ProvidesLogger, Never, NoRequirements> {
+                #mergeLayers(as: (any ProvidesLogger).self, loggerLayer)
+            }
+            struct Holder<Value> {
+                func run() -> Effect<Int, Never, NoRequirements> {
+                    #provideService(Logger.self, logger, to: program)
+                }
+            }
+            func plain() -> Effect<Int, Never, NoRequirements> {
+                #provide(appLayer, to: program)
+            }
+            """#,
+            expandsTo: #"""
+                func assemble<Value>(_ value: Value) -> Layer<any ProvidesLogger, Never, NoRequirements> {
+                    #mergeLayers(as: (any ProvidesLogger).self, loggerLayer)
+                }
+                struct Holder<Value> {
+                    func run() -> Effect<Int, Never, NoRequirements> {
+                        #provideService(Logger.self, logger, to: program)
+                    }
+                }
+                func plain() -> Effect<Int, Never, NoRequirements> {
+                    Effect.__provide(appLayer, to: program) { $0 }
+                }
+                """#,
+            diagnostics: [
+                diagnostic(.genericContext("mergeLayers"), line: 2, column: 5),
+                diagnostic(.genericContext("provideService"), line: 6, column: 9),
+            ]
+        )
+    }
 }

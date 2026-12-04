@@ -16,6 +16,9 @@ public struct ProvideServiceMacro: ExpressionMacro {
         of node: some FreestandingMacroExpansionSyntax,
         in context: some MacroExpansionContext
     ) throws -> ExprSyntax {
+        guard !isInGenericContext(context) else {
+            throw diagnosticsError(.genericContext("provideService"), at: node)
+        }
         let arguments = Array(node.arguments)
         guard arguments.count >= 3, let serviceType = metatypeOperand(arguments[0].expression),
             let service = ServiceName(service: serviceType)
@@ -80,6 +83,9 @@ public struct ProvideMacro: ExpressionMacro {
             return formattedExpression(
                 "Effect.__provide(\(layer), to: \(effect.trimmedDescription)) { $0 }"
             )
+        }
+        guard !isInGenericContext(context) else {
+            throw diagnosticsError(.genericContext("provide"), at: node)
         }
         guard let composition = metatypeOperand(provided.expression),
             let providedServices = requirementServices(composition), !providedServices.isEmpty
