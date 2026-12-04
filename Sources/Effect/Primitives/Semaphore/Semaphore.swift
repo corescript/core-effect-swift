@@ -75,14 +75,14 @@ public final class Semaphore: Sendable {
         ScopedEffect(raw: raw.withPermits(count, effect.eraseToCoreEffect()))
     }
 
-    /// Runs `effect` holding one permit, as ``withPermits(_:_:)`` does.
+    /// Runs `effect` holding one permit, as `withPermits(_:_:)` does.
     public func withPermit<Body: Effectful>(
         _ effect: Body
     ) -> Effect<Body.Success, Body.Failure, Body.Requirements> where Body.ScopeKind == Unscoped {
         withPermits(1, effect)
     }
 
-    /// Runs the scoped `effect` holding one permit, as ``withPermits(_:_:)`` does.
+    /// Runs the scoped `effect` holding one permit, as `withPermits(_:_:)` does.
     public func withPermit<Body: Effectful>(
         _ effect: Body
     ) -> ScopedEffect<Body.Success, Body.Failure, Body.Requirements>
