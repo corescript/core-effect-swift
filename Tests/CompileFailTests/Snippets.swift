@@ -118,6 +118,34 @@ enum Snippets {
         }
         """
 
+    static let scopedRun = """
+        func runScoped() async throws -> Int {
+            try await Effect.run(scopedValue())
+        }
+        """
+
+    static let provideUncovered = """
+        func needsConfig() -> Effect<Int, Never, any ProvidesCartStore & ProvidesCartConfig & ProvidesCartLogger> {
+            #effect { #yield(CartConfig.self).limit }
+        }
+
+        let program = #provide(
+            InMemoryCartStore().asLayer(),
+            as: (any ProvidesCartStore).self,
+            to: needsConfig(),
+            remaining: (any ProvidesCartLogger).self
+        )
+        """
+
+    static let provideServiceWrongService = """
+        let program = #provideService(
+            (any CartStore).self,
+            CartConfig(limit: 1),
+            to: loadCart(id: "1"),
+            remaining: (any ProvidesCartLogger).self
+        )
+        """
+
     static let wrongFailureAtYield = """
         func wrongFailure(id: String) -> Effect<Cart?, LoadCartError, any ProvidesCartStore> {
             #effect {

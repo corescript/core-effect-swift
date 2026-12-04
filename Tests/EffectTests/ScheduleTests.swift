@@ -21,6 +21,14 @@ struct ScheduleTests {
         #expect(exit.cause?.firstError == TestError("4"))
     }
 
+    @Test("retry(times:) reruns a failing effect at most that many times, typed")
+    func retryTimes() async throws {
+        let runs = RunCounter()
+        let exit = try await runToCompletion(Self.failing(runs).retry(times: 2))
+        #expect(runs.value == 3)
+        #expect(exit.cause?.firstError == TestError("3"))
+    }
+
     @Test("retry/schedule - with while")
     func retryWhileSeesTypedFailures() async throws {
         let runs = RunCounter()
