@@ -141,3 +141,19 @@ final class LocalNameCollector: SyntaxVisitor {
         return .visitChildren
     }
 }
+
+/// `pattern` with its `var` bindings made `let`.
+func immutableBindings(_ pattern: some SyntaxProtocol) -> Syntax {
+    LetBindings(viewMode: .sourceAccurate).rewrite(pattern)
+}
+
+private final class LetBindings: SyntaxRewriter {
+    override func visit(_ node: ValueBindingPatternSyntax) -> PatternSyntax {
+        let specifier = node.bindingSpecifier
+        guard specifier.tokenKind == .keyword(.var) else {
+            return super.visit(node)
+        }
+        let letKeyword = TokenSyntax.keyword(.let).with(\.trailingTrivia, specifier.trailingTrivia)
+        return super.visit(node.with(\.bindingSpecifier, letKeyword))
+    }
+}

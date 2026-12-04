@@ -106,6 +106,9 @@ extension BlockLowering {
 
     /// The closure parameter a `for` body binds each element to, and the statements that bind
     /// the loop's pattern from it.
+    ///
+    /// A variable the pattern binds with `var` that a continuation uses lives in a box, as a
+    /// `var` declared in a block does.
     private func elementBinding(
         _ loop: ForStmtSyntax,
         _ context: LoweringContext,
@@ -114,9 +117,16 @@ extension BlockLowering {
         let pattern = loop.pattern
         let annotation = loop.typeAnnotation?.trimmedDescription ?? ""
         if loop.caseKeyword != nil {
-            let skip = succeedCode(".continue")
-            let match = "case \(render(pattern, context))\(annotation) = __element"
-            return ("__element", "guard \(match) else {\n\(skip)\n}\n")
+            let mutable = variableBindings(in: pattern).flatMap(boundNames)
+            let isBoxed = mutable.contains { loopVariableCrosses($0, loop) }
+            let matched = isBoxed ? immutableBindings(pattern) : Syntax(pattern)
+            let match = "case \(render(matched, context))\(annotation) = __element"
+            var prelude = "guard \(match) else {\n\(succeedCode(".continue"))\n}\n"
+            for name in mutable where isBoxed {
+                body.boxed.insert(name)
+                prelude += "let \(boxName(name)) = __FiberBox(\(name))\n"
+            }
+            return ("__element", prelude)
         }
         if annotation.isEmpty, pattern.is(IdentifierPatternSyntax.self) {
             return (pattern.trimmedDescription, "")
@@ -129,7 +139,7 @@ extension BlockLowering {
             let identifier = binding.pattern.as(IdentifierPatternSyntax.self)
         {
             let name = plainName(identifier.identifier)
-            guard crossesContinuation(name, rest: loop.body.statements) else {
+            guard loopVariableCrosses(name, loop) else {
                 return ("__element", "var \(name)\(annotation) = __element\n")
             }
             body.boxed.insert(name)
@@ -137,5 +147,14 @@ extension BlockLowering {
             return ("__element", "let \(boxName(name)) = __FiberBox\(type)(__element)\n")
         }
         return ("__element", "let \(pattern.trimmedDescription)\(annotation) = __element\n")
+    }
+
+    /// Whether a continuation of one iteration of `loop` uses `name`, which its pattern binds:
+    /// a `#yield` in its `where` clause makes the rest of the clause and the body continuations.
+    private func loopVariableCrosses(_ name: String, _ loop: ForStmtSyntax) -> Bool {
+        if let condition = loop.whereClause?.condition, analysis.containsYield(condition) {
+            return references(name, in: [condition]) || references(name, in: loop.body.statements)
+        }
+        return crossesContinuation(name, rest: loop.body.statements)
     }
 }

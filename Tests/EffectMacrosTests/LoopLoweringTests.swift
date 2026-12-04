@@ -265,4 +265,56 @@ struct LoopLoweringTests {
                 """#
         )
     }
+
+    @Test("A for loop's var bindings live in boxes when a #yield in the loop crosses them")
+    func loopVariablesAcrossYield() {
+        assertExpansion(
+            #"""
+            let program = #effect {
+                var sum = 0
+                for case .some(var item) in items {
+                    item += #yield(bonus())
+                    sum += item
+                }
+                for var x in values where #yield(isWanted(x)) {
+                    x += 10
+                    sum += x
+                }
+                return sum
+            }
+            """#,
+            expandsTo: #"""
+                let program = Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 1) { __scope in
+                    let __box_sum = __FiberBox(0)
+                    return __scope.forEach(items) { __element, __scope in
+                        guard case .some(let item) = __element else {
+                            return __scope.succeed(.continue)
+                        }
+                        let __box_item = __FiberBox(item)
+                        let __effect_0 = __scope.lift(__resolveYield(bonus()), { $0 })
+                        return __scope.bind(__effect_0) { __yield_0 in
+                            __box_item.value += __yield_0
+                            __box_sum.value += __box_item.value
+                            return __scope.succeed(.continue)
+                        }
+                    } then: {
+                        return __scope.forEach(values) { __element, __scope in
+                            let __box_x = __FiberBox(__element)
+                            let __effect_1 = __scope.lift(__resolveYield(isWanted(__box_x.value)), { $0 })
+                            return __scope.bind(__effect_1) { __yield_1 in
+                                guard __yield_1 else {
+                                    return __scope.succeed(.continue)
+                                }
+                                __box_x.value += 10
+                                __box_sum.value += __box_x.value
+                                return __scope.succeed(.continue)
+                            }
+                        } then: {
+                            return __scope.succeed(__box_sum.value)
+                        }
+                    }
+                }
+                """#
+        )
+    }
 }

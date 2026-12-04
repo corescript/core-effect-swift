@@ -185,7 +185,7 @@ private final class FirstYieldFinder: BlockVisitor {
 }
 
 /// The patterns in `node` that bind with `var`.
-private func variableBindings(in node: some SyntaxProtocol) -> [Syntax] {
+func variableBindings(in node: some SyntaxProtocol) -> [Syntax] {
     let finder = VariableBindingFinder()
     finder.walk(node)
     return finder.bindings
