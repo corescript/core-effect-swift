@@ -60,8 +60,14 @@ extension Schedule {
 extension Schedule.Metadata: Sendable where Input: Sendable, Output: Sendable {}
 
 /// The typed input the erased `value` stands for: the value itself, or, for the failures
-/// `retry(_:)` feeds a schedule, the typed failure an erased one stands for.
+/// `retry(_:)` feeds a schedule, the typed failure an erased one stands for, read as every typed
+/// failure is, so that an erased `Done` reaches a schedule over `any Error` as a typed ``Done``.
 func unboxInput<Input>(_ value: Any, as type: Input.Type) throws(TypeMismatchDefect) -> Input {
+    if let failureType = Input.self as? any Error.Type,
+        let input = typedFailure(value, as: failureType) as? Input
+    {
+        return input
+    }
     if let input = value as? Input { return input }
     if let bridging = Input.self as? any ErasedFailureBridging.Type,
         let input = bridging.init(erasedFailure: value) as? Input

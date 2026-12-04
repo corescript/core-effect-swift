@@ -48,9 +48,12 @@ extension Effect where Requirements == NoRequirements {
     }
 
     /// An effect that succeeds with the wrapped value of `optional`, or fails with `error` when
-    /// it is `nil`.
-    public init(optional: Success?, orFailWith error: @autoclosure () -> Failure) {
-        self.init(raw: optional.map { .succeed($0) } ?? .fail(error()))
+    /// it is `nil`; `error` is evaluated each time the effect runs, never when it is built.
+    public init(
+        optional: Success?,
+        orFailWith error: @escaping @Sendable @autoclosure () -> Failure
+    ) {
+        self.init(raw: optional.map { .succeed($0) } ?? .suspend { .fail(error()) })
     }
 }
 
@@ -101,10 +104,13 @@ extension Effect {
     }
 
     /// An effect that succeeds with the wrapped value of `optional`, or fails with `error` when
-    /// it is `nil`.
+    /// it is `nil`; `error` is evaluated each time the effect runs, never when it is built.
     @_disfavoredOverload
-    public init(optional: Success?, orFailWith error: @autoclosure () -> Failure) {
-        self.init(raw: optional.map { .succeed($0) } ?? .fail(error()))
+    public init(
+        optional: Success?,
+        orFailWith error: @escaping @Sendable @autoclosure () -> Failure
+    ) {
+        self.init(raw: optional.map { .succeed($0) } ?? .suspend { .fail(error()) })
     }
 
     private static func raw(of result: Result<Success, Failure>) -> RawEffect {

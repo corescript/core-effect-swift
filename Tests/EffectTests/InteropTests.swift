@@ -80,4 +80,29 @@ struct InteropTests {
         let finishedError = await Effect::Effect.runExit(finished).cause?.firstError
         #expect((finishedError as? Done<any Sendable>)?.value as? String == "last")
     }
+
+    @Test("retry feeds a schedule over any Error the typed Done an erased Done stands for")
+    func retryFeedsTypedDone() async {
+        let runs = RunCounter()
+        let ended = Effect::Effect(
+            erased: CoreEffect::Effect.sync { _ = runs.increment() }.andThen(.done()),
+            as: Int.self
+        )
+        let schedule = Schedule<Int, any Error, Never, NoRequirements>.recurs(1)
+            .while { $0.input is Done<Void> }
+        _ = await Effect::Effect.runExit(ended.retry(schedule))
+        #expect(runs.value == 2)
+    }
+
+    @Test("init(optional:orFailWith:) makes its failure only when it runs")
+    func optionalFailsLazily() async {
+        let calls = RunCounter()
+        let effect = Effect::Effect<Int, TestError, NoRequirements>(
+            optional: nil,
+            orFailWith: TestError("\(calls.increment())")
+        )
+        #expect(calls.value == 0)
+        #expect(await Effect::Effect.runExit(effect).cause?.firstError == TestError("1"))
+        #expect(calls.value == 1)
+    }
 }
