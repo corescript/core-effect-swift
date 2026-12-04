@@ -84,6 +84,14 @@ struct CompileFailTests {
         )
     }
 
+    @Test("a nested finalizer block in a failing block must name its Never failure")
+    func failingFinalizer() throws {
+        try expectFailure(
+            Snippets.failingFinalizer,
+            "cannot convert value of type 'Effect<Void, LoadCartError, any ProvidesCartLogger & ProvidesCartStore>' to expected argument type 'Effect<Void, Never,"
+        )
+    }
+
     private func expectFailure(
         _ snippet: String,
         _ diagnostic: String,

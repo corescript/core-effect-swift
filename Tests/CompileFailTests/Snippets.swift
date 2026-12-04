@@ -75,6 +75,21 @@ enum Snippets {
             _ = needsLogger
             return try await Effect.run(Effect<Cart, Never, NoRequirements>.succeed(Cart(id: "1")))
         }
+
+        func checkedOutControl(
+            id: String
+        ) -> Effect<Cart, LoadCartError, any ProvidesCartStore & ProvidesCartLogger> {
+            #effect {
+                let cart = #yield(
+                    loadCart(id: id).ensuring(
+                        #effect(failing: Never.self) {
+                            print("released")
+                        }
+                    )
+                )
+                return cart
+            }
+        }
         """
 
     static let missingService = """
@@ -152,5 +167,20 @@ enum Snippets {
             InMemoryCartStore().asLayer(),
             CartConfig(limit: 1).asLayer()
         )
+        """
+
+    static let failingFinalizer = """
+        func checkedOut(id: String) -> Effect<Cart, LoadCartError, any ProvidesCartStore & ProvidesCartLogger> {
+            #effect {
+                let cart = #yield(
+                    loadCart(id: id).ensuring(
+                        #effect {
+                            print("released")
+                        }
+                    )
+                )
+                return cart
+            }
+        }
         """
 }
