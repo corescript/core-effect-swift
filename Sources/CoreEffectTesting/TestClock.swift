@@ -181,9 +181,9 @@ public enum TestRuntimeDefect: Error, Sendable, Equatable, CustomStringConvertib
     case notATestClock(String)
     /// The fiber's scheduler does not run on a ``TestExecutor``.
     case notATestExecutor
-    /// The fiber's ``References/random`` is not a ``TestRandom``.
+    /// The fiber's `References.random` is not a ``TestRandom``.
     case notATestRandom
-    /// The fiber's ``References/logger`` is not a ``TestLogger``.
+    /// The fiber's `References.logger` is not a ``TestLogger``.
     case notATestLogger
 
     static func notATestClock(_ clock: Any) -> TestRuntimeDefect {
