@@ -165,4 +165,35 @@ struct ResourceTests {
         let disconnected = Effect<Int, Never, NoRequirements>.never.disconnect
         #expect(await runExit(Effect.raceFirst(disconnected, Effect.succeed(2))).isSuccess)
     }
+
+    @Test("a scoped effect forked detached or in a scope adds its finalizers to the current scope")
+    func scopedForks() async throws {
+        let log = Log()
+        let resource = Effect.acquireRelease(
+            acquire: log.record("acquire"),
+            release: { _, _ in log.record("release") }
+        )
+        let detached = Effect.scoped(
+            resource.forkDetached()
+                .flatMap { fiber in fiber.join }
+                .andThen(log.record("joined"))
+        )
+        try await Effect.run(detached)
+        #expect(log.entries == ["acquire", "joined", "release"])
+
+        let scope = CloseableScope()
+        let started = Deferred<Void, Never>()
+        let program = Effect.scoped(
+            resource.andThen(started.succeed(())).andThen(Effect<Int, Never, NoRequirements>.never)
+                .fork(in: scope)
+                .flatMap { fiber in
+                    started.awaitValue.andThen(scope.close(.succeed(()))).andThen(fiber.awaitExit)
+                }
+                .map(\.hasInterrupts)
+        )
+        #expect(try await Effect.run(program))
+        #expect(log.entries.suffix(2) == ["acquire", "release"])
+        try await Effect.run(Effect.scoped(resource.disconnect.andThen(log.record("disconnected"))))
+        #expect(log.entries.suffix(3) == ["acquire", "disconnected", "release"])
+    }
 }

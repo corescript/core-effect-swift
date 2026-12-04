@@ -111,6 +111,12 @@ extension Effectful where ScopeKind == Scoped {
     public var interruptible: ScopedEffect<Success, Failure, Requirements> {
         ScopedEffect(raw: eraseToCoreEffect().interruptible)
     }
+
+    /// Runs the scoped effect on a detached fiber, so that interrupting the caller returns at
+    /// once while the effect is interrupted in the background.
+    public var disconnect: ScopedEffect<Success, Failure, Requirements> {
+        ScopedEffect(raw: eraseToCoreEffect().disconnect)
+    }
 }
 
 /// Restores, inside `Effect.uninterruptibleMask(_:)`, the interruptibility in force where the
