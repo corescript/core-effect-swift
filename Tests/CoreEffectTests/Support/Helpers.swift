@@ -89,3 +89,8 @@ extension Deferred {
         _ = completeSync(with: .void)
     }
 }
+
+/// Repeats `effect` forever.
+func forever(_ effect: Effect) -> Effect {
+    effect.flatMap { _ in forever(effect) }
+}
