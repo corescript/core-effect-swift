@@ -3,7 +3,7 @@ package import CoreEffect
 /// A source of time that effects read and sleep on, as Effect's `Clock` service.
 ///
 /// The fiber's clock is the value of ``References/Clock``: ``LiveClock`` by default, a test clock
-/// under `EffectTesting`. Every time operation, ``Effect/sleep(for:)``, timeouts, schedules and
+/// under `EffectTesting`. Every time operation, `Effect.sleep(for:)`, timeouts, schedules and
 /// log timestamps, goes through it, so replacing it controls time everywhere.
 ///
 /// The name shadows the standard library's `Clock` for importers of `Effect`; write

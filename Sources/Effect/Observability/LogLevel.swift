@@ -11,7 +11,7 @@ public enum LogLevel: Int, Sendable, Comparable, CaseIterable, CustomStringConve
     case trace
     /// Diagnostics for debugging.
     case debug
-    /// Routine information; the level of ``Effect/log(_:)``.
+    /// Routine information; the level of `Effect.log(_:)`.
     case info
     /// Something unexpected that the program handles.
     case warning

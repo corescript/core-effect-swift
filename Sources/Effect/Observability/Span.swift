@@ -3,7 +3,7 @@ import CoreEffect
 /// A traced region of a program, as Effect's `Span`: a name, a parent, attributes, and the time
 /// and outcome it ended with.
 ///
-/// ``Effectful/withSpan(_:attributes:fileID:line:)`` starts one around an effect and ends it with
+/// `withSpan(_:attributes:fileID:line:)` starts one around an effect and ends it with
 /// the effect's exit. A span records itself whatever the ``Tracer``; the tracer is told when
 /// spans start and end, to export them. Once ended, a span ignores further changes. Two `Span`
 /// values are equal when they are the same span.

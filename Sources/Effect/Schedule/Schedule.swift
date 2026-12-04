@@ -3,10 +3,10 @@ import CoreEffect
 /// A recurrence policy, as Effect 4's `Schedule`: after each input it decides whether to recur,
 /// after what delay, and with what output.
 ///
-/// - `Output` is what the schedule outputs at each step; ``Effectful/repeat(_:)`` succeeds with
+/// - `Output` is what the schedule outputs at each step; `repeat(_:)` succeeds with
 ///   the last one.
-/// - `Input` is what the schedule is fed: the value of each run for ``Effectful/repeat(_:)``,
-///   the error of each failure for ``Effectful/retry(_:)``.
+/// - `Input` is what the schedule is fed: the value of each run for `repeat(_:)`,
+///   the error of each failure for `retry(_:)`.
 /// - `Failure` and `Requirements` are those of the effects the schedule itself runs, such as a
 ///   ``tap(_:)`` callback's.
 ///
@@ -60,7 +60,7 @@ extension Schedule {
 extension Schedule.Metadata: Sendable where Input: Sendable, Output: Sendable {}
 
 /// The typed input the erased `value` stands for: the value itself, or, for the failures
-/// ``Effectful/retry(_:)`` feeds a schedule, the typed failure an erased one stands for.
+/// `retry(_:)` feeds a schedule, the typed failure an erased one stands for.
 func unboxInput<Input>(_ value: Any, as type: Input.Type) throws(TypeMismatchDefect) -> Input {
     if let input = value as? Input { return input }
     if let bridging = Input.self as? any ErasedFailureBridging.Type,

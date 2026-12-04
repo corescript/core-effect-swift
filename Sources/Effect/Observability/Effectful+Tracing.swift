@@ -14,7 +14,7 @@ extension Effectful where ScopeKind == Unscoped {
     /// Runs the effect in a new span named `name`, a child of the current span, opened at
     /// `fileID` and `line`.
     ///
-    /// See ``withSpan(_:attributes:location:)``.
+    /// See `withSpan(_:attributes:location:)`.
     public func withSpan(
         _ name: String,
         attributes: [String: any Sendable] = [:],

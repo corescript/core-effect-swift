@@ -3,7 +3,7 @@ package import CoreEffect
 /// A source of random numbers that effects draw from, as Effect's `Random` service.
 ///
 /// The fiber's generator is the value of ``References/Random``: ``LiveRandom`` by default, a
-/// seeded generator under ``Effectful/withRandomSeed(_:)-(UInt64)`` or a test runtime. Every
+/// seeded generator under `withRandomSeed(_:)` or a test runtime. Every
 /// random effect, and ``Schedule/jittered()``, draws from it.
 public protocol Random: Sendable {
     /// The next random integer; Effect's generators draw a safe integer, uniformly distributed in

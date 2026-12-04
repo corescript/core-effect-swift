@@ -38,7 +38,7 @@ extension Effectful where ScopeKind == Unscoped {
     /// Runs the effect and succeeds with its value, or with `nil` if it has not finished within
     /// `duration` on the fiber's clock.
     ///
-    /// As with ``timeout(after:)``, a late effect is interrupted and waited for.
+    /// As with `timeout(after:)`, a late effect is interrupted and waited for.
     public func timeoutOrNil(after duration: Duration) -> Effect<Success?, Failure, Requirements> {
         Effect(raw: rawTimeoutOrNil(after: duration))
     }
@@ -102,7 +102,7 @@ extension Effectful where ScopeKind == Scoped, Failure == TimeoutError {
     }
 }
 
-/// The failure of an effect that ``Effectful/timeout(after:)`` stopped at its deadline.
+/// The failure of an effect that `timeout(after:)` stopped at its deadline.
 public struct TimeoutError: Error, Sendable, Equatable, CustomStringConvertible {
     /// How long the effect was allowed to run.
     public let duration: Duration

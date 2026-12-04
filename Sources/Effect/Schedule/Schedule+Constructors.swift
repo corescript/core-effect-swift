@@ -80,7 +80,7 @@ extension Schedule where Output == Duration, Failure == Never, Requirements == N
 extension Schedule
 where Output == Duration, Failure == CronParseError, Requirements == NoRequirements {
     /// Recurs on the cron expression `expression`, read in the time zone `timeZoneIdentifier`
-    /// (the host's when `nil`), as ``cron(_:)-(Cron)`` does.
+    /// (the host's when `nil`), as `cron(_:)` with a `Cron` does.
     ///
     /// An invalid expression fails the schedule's first step with a ``CronParseError``, as in
     /// Effect; parse it with ``Cron/parse(_:timeZoneIdentifier:)`` to fail earlier instead.
