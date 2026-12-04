@@ -1,5 +1,5 @@
 import CoreEffect
-import EffectTesting
+import CoreEffectTesting
 import Testing
 
 @Suite("TestLogger")

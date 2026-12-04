@@ -46,7 +46,7 @@ public final class TestExecutor: SerialExecutor, TaskExecutor, Sendable {
                 self.step()
             }
         }
-        thread.name = "EffectTesting.TestExecutor"
+        thread.name = "CoreEffectTesting.TestExecutor"
         thread.start()
     }
 

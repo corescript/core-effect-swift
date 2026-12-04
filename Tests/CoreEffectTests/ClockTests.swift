@@ -1,5 +1,5 @@
 import CoreEffect
-import EffectTesting
+import CoreEffectTesting
 import Foundation
 import Synchronization
 import Testing

@@ -1,5 +1,5 @@
 import CoreEffect
-import EffectTesting
+import CoreEffectTesting
 import Synchronization
 
 /// Runs `effect` on a fresh test runtime and returns its value as `Value`.

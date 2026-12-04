@@ -1,5 +1,5 @@
 import CoreEffect
-import EffectTesting
+import CoreEffectTesting
 import Synchronization
 
 /// How far ahead of its start a test moves the clock, so that every schedule in these tests has

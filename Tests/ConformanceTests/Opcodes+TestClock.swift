@@ -1,5 +1,5 @@
 import CoreEffect
-import EffectTesting
+import CoreEffectTesting
 
 extension Opcodes {
     /// The `test-clock` opcodes.
