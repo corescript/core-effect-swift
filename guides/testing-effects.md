@@ -16,7 +16,7 @@ The precise contracts are in the documentation comments of `TestClock`, `TestExe
 1. Add the `EffectTesting` product to the test target only, and `import EffectTesting` beside `import Effect` and `import Testing`.
 2. Write each test as a Swift Testing `@Test` that runs the effect to check with `try await runEffectTest(effect)`. It runs the effect on a single-threaded `TestExecutor` with a fresh `TestClock`, `TestRandom` and `TestLogger`, returns the effect's value, and throws the effect's failure the way `Effect.run` does.
 3. Start the work under test on a fiber with `forkChild()`, then move time with `TestClock.advance(by:)` or `TestClock.setTime(to:)`. Each sleeper due by then wakes in deadline order, and every fiber runs until it waits again before the next one wakes. The clock starts at the epoch.
-4. Check what happened with `#yield` and `#expect`: read a `Ref`, join the fiber, or read the entries the `TestLogger` kept.
+4. Check what happened with `#yield` and `#expect`: read a `Ref`, join the fiber, or read the log entries kept so far with `#yield(TestLogger.capturedEntries)`.
 5. Control randomness with `TestRandom.feedInts(_:)`, `feedDoubles(_:)` and `feedBooleans(_:)`, which queue the next draws; `TestRandom.layer(seed:)` starts a generator from another seed.
 
 ## Worked example
