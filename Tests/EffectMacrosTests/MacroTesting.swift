@@ -1,3 +1,4 @@
+import SwiftSyntaxBuilder
 import SwiftSyntaxMacroExpansion
 import SwiftSyntaxMacros
 import SwiftSyntaxMacrosGenericTestSupport
@@ -12,6 +13,11 @@ let effectMacros: [String: MacroSpec] = [
     "scoped": MacroSpec(type: EffectGenMacro.self),
     "scopedEffect": MacroSpec(type: EffectGenMacro.self),
     "EffectFn": MacroSpec(type: EffectFnMacro.self),
+    "Service": MacroSpec(type: ServiceMacro.self, conformances: ["ServiceKey"]),
+    "Layer": MacroSpec(type: LayerMacro.self),
+    "mergeLayers": MacroSpec(type: MergeLayersMacro.self),
+    "provide": MacroSpec(type: ProvideMacro.self),
+    "provideService": MacroSpec(type: ProvideServiceMacro.self),
 ]
 
 /// Asserts that `source`, in the file `Shop/Cart.swift`, expands to `expanded` and reports
