@@ -62,6 +62,39 @@ struct BlockDiagnosticTests {
         )
     }
 
+    @Test("A nested closure's parameters and locals, $0 included, are not outer variables")
+    func closureParameterMutation() {
+        assertExpansion(
+            #"""
+            let program = #effect {
+                counter.withLock { $0 += 1 }
+                counter.withLock { value in value += 1 }
+                pairs.forEach { (key: inout String, count: inout Int) in
+                    var seen = 0
+                    seen += 1
+                    count += seen
+                }
+                total += 1
+                return #yield(price())
+            }
+            """#,
+            expandsTo: #"""
+                let program = #effect {
+                    counter.withLock { $0 += 1 }
+                    counter.withLock { value in value += 1 }
+                    pairs.forEach { (key: inout String, count: inout Int) in
+                        var seen = 0
+                        seen += 1
+                        count += seen
+                    }
+                    total += 1
+                    return #yield(price())
+                }
+                """#,
+            diagnostics: [diagnostic(.outerMutation("total"), line: 9, column: 5)]
+        )
+    }
+
     @Test("await, async let, and for await are errors recommending Effect.async")
     func awaitInBlock() {
         assertExpansion(

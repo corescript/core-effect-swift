@@ -1,4 +1,5 @@
 import Effect
+import Synchronization
 import Testing
 
 private struct CartController {
@@ -166,4 +167,27 @@ struct EndToEndSequencingTests {
         }
         #expect(try await Effect.run(interrupted))
     }
+
+    @Test("a closure in a block mutates its own parameters, $0 included")
+    func closureParameters() async throws {
+        let counter = Counter()
+        let program: Effect<Int, Never, NoRequirements> = #effect {
+            counter.value.withLock { $0 += 1 }
+            let step = #yield(Effect.succeed(2))
+            counter.value.withLock { value in value += step }
+            return counter.value.withLock { $0 }
+        }
+        #expect(try await Effect.run(program) == 3)
+        let scoped: Effect<Int, Never, NoRequirements> = Effect.scoped(
+            #scopedEffect {
+                counter.value.withLock { $0 *= 10 }
+                return counter.value.withLock { $0 }
+            }
+        )
+        #expect(try await Effect.run(scoped) == 30)
+    }
+}
+
+private final class Counter: Sendable {
+    let value = Mutex(0)
 }

@@ -130,6 +130,9 @@ final class BlockScanner: SyntaxVisitor {
         guard let root = rootReference(of: target) else {
             return
         }
+        if case .dollarIdentifier = root.baseName.tokenKind {
+            return  // `$0` is a parameter of a closure nested in the block.
+        }
         let name = plainName(root.baseName)
         if !localNames.contains(name) && name != "self" {
             log.report(.outerMutation(name), at: target)
