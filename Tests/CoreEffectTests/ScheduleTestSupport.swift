@@ -2,11 +2,13 @@ import CoreEffect
 import EffectTesting
 import Synchronization
 
-/// A virtual time far enough ahead that every schedule in these tests has finished by then.
-let farFuture = Instant(durationSinceEpoch: .seconds(10 * 365 * 86_400))
+/// How far ahead of its start a test moves the clock, so that every schedule in these tests has
+/// finished by then.
+let farFuture = Duration.seconds(10 * 365 * 86_400)
 
-/// Runs `effect` on a forked fiber of a fresh test runtime, moves the clock far ahead, and
-/// returns the fiber's value as `Value`, as upstream's schedule tests do with an infinite time.
+/// Runs `effect` on a forked fiber of a fresh test runtime starting at `start`, moves the clock
+/// far ahead, and returns the fiber's value as `Value`, as upstream's schedule tests do with an
+/// infinite time.
 func runToCompletion<Value>(
     _ effect: Effect,
     from start: Instant = .epoch,
@@ -14,7 +16,9 @@ func runToCompletion<Value>(
 ) async throws -> Value {
     let program = TestClock.setTime(to: start)
         .andThen(effect.forkChild())
-        .flatMap(as: Fiber.self) { fiber in TestClock.setTime(to: farFuture).andThen(fiber.join) }
+        .flatMap(as: Fiber.self) { fiber in
+            TestClock.setTime(to: start.advanced(by: farFuture)).andThen(fiber.join)
+        }
     return try Box(try await runTest(program)).unbox(as: Value.self)
 }
 
