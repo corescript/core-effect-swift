@@ -84,10 +84,24 @@ run = [
 # Its own derived data, so it can run beside `build:platforms` without sharing a build database.
 # Each module's archive lands in .build/docc/Build/Products/Debug/<Module>.doccarchive. With more
 # than one product, Xcode names the scheme that builds every target `core-effect-swift-Package`.
+# DocC also documents swift-syntax, which the macros depend on, and reports about 1,400 warnings
+# there, so `--warnings-as-errors` cannot be global: the task fails on any DocC warning in this
+# package's own sources instead. The full log is in .build/docc.log.
 [tasks.docs]
-description = "Build the DocC archive from the documentation comments; a broken symbol link fails"
+description = "Build the DocC archives from the documentation comments; any DocC warning in our sources fails"
 depends = ["build"]
-run = "xcodebuild docbuild -quiet -scheme core-effect-swift-Package -derivedDataPath .build/docc -destination generic/platform=macOS OTHER_DOCC_FLAGS=--warnings-as-errors"
+run = """
+log=.build/docc.log
+mkdir -p .build
+if ! xcodebuild docbuild -quiet -scheme core-effect-swift-Package -derivedDataPath .build/docc -destination generic/platform=macOS >"$log" 2>&1; then
+    cat "$log"
+    exit 1
+fi
+if grep -E "^$(pwd -P)/(Sources|Benchmarks)/[^:]+:[0-9]+:[0-9]+: (warning|error):" "$log"; then
+    echo "DocC reported the problems above in this package's documentation." >&2
+    exit 1
+fi
+"""
 
 [tasks."release:prepare"]
 description = "Open or update the release pull request from the change files (CI, on main)"
