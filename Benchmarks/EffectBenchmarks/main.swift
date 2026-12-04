@@ -3,6 +3,7 @@
 let runs = 5
 let cases: [Benchmark] = [
     LoopCases.generator,
+    EffectBlockCases.loop,
     LoopCases.flatMapChain,
     LoopCases.asyncAwait,
     ForkCases.cooperativePool,
