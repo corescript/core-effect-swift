@@ -10,9 +10,12 @@ enum Opcodes {
     /// The capabilities this adapter implements; every scenario needing only these must pass.
     static let claimedCapabilities: Set<String> = [
         "core", "interruption", "scope", "context", "layer", "test-clock", "schedule",
+        "concurrency",
     ]
 
-    private static let tables = [core, interruption, scope, context, layer, testClock, schedule]
+    private static let tables = [
+        core, interruption, scope, context, layer, testClock, schedule, concurrency,
+    ]
 
     /// Every opcode of the claimed capabilities, by name.
     static let all: [String: Opcode] = tables.reduce(into: [:]) { all, table in
