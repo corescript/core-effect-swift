@@ -6,6 +6,7 @@ final class ScenarioRun: Sendable {
     private let events = Mutex<[String]>([])
     let layers: [String: JSON]
     private let references: [String: Reference]
+    private let namedLayers = Mutex<[String: Layer]>([:])
 
     init(_ scenario: Scenario) {
         let defaults = scenario.references ?? [:]
@@ -19,6 +20,19 @@ final class ScenarioRun: Sendable {
     /// The reference named `name`, or `nil` when the scenario names it a service.
     func reference(_ name: String) -> Reference? {
         references[name]
+    }
+
+    /// The layer named `name`, one value for the whole run; `make` interprets its node the first
+    /// time the run asks for it.
+    func layer(named name: String, _ make: (JSON) throws -> Layer) throws -> Layer {
+        if let layer = namedLayers.withLock({ $0[name] }) { return layer }
+        guard let node = layers[name] else { throw ConformanceError("no layer is named \(name)") }
+        let layer = try make(node)
+        return namedLayers.withLock { named in
+            if let existing = named[name] { return existing }
+            named[name] = layer
+            return layer
+        }
     }
 
     /// An effect that appends `label` to the event log when it runs and succeeds with null.
