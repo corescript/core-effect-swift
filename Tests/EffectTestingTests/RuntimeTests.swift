@@ -106,4 +106,17 @@ struct RuntimeTests {
         #expect(recorded == ["a", "b"])
         #expect(executor.isQuiescent)
     }
+
+    @Test("TestRandom.layer replaces the generator with a fresh seeded test generator")
+    func testRandomLayer() async throws {
+        let (seeded, fed) = try await Effect.run(
+            Effect.all(
+                Effect.randomInt,
+                TestRandom.feedInts([9]).andThen(Effect.randomInt)
+            )
+            .providing(TestRandom.layer(seed: 5))
+        )
+        #expect(seeded == SeededRandom(seed: 5).nextInt())
+        #expect(fed == 9)
+    }
 }

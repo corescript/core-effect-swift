@@ -51,6 +51,19 @@ extension TestClock: CoreClockConvertible {
 }
 
 extension TestClock {
+    /// A layer that replaces the fiber's clock with a fresh test clock reading `initialTime`, as
+    /// Effect's `TestClock.layer`; its ``liveClock`` is the clock it replaces.
+    ///
+    /// The layer also runs the fibers forked under it on a fresh ``TestExecutor`` unless they
+    /// already run on one, so ``advance(by:)`` and ``setTime(to:)`` work under it outside
+    /// ``runEffectTest(_:)`` too, waiting for those fibers to settle. Inside
+    /// ``runEffectTest(_:)`` it only replaces the clock, such as to start at another time.
+    public static func layer(
+        initialTime: Instant = .epoch
+    ) -> Layer<NoRequirements, Never, NoRequirements> {
+        Layer(core: testClockLayer(initialTime: initialTime.raw))
+    }
+
     /// An effect that moves the test runtime's clock forward by `duration`, waking every sleeper
     /// due by then in deadline order and letting the fibers settle after each.
     ///

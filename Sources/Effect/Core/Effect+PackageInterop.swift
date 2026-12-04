@@ -16,3 +16,10 @@ extension Exit {
         self.init(raw: core)
     }
 }
+
+extension Layer {
+    /// Wraps an erased layer whose output, failures and requirements the caller vouches for.
+    package init(core: CoreEffect.Layer) {
+        self.init(raw: core)
+    }
+}

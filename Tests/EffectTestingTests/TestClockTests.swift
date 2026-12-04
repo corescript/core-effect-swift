@@ -99,4 +99,26 @@ struct TestClockTests {
         )
         #expect(deadlines == [Instant(millisecondsSinceEpoch: 3000)])
     }
+
+    @Test("layer starts the clock at its initial time and keeps the replaced clock as live")
+    func layerStartsAtInitialTime() async throws {
+        let (now, liveIsLive) = try await runEffectTest(
+            Effect.all(Effect.currentTimeMilliseconds, TestClock.current.map { $0.liveClock })
+                .map { now, live in (now, live is LiveClock) }
+                .providing(TestClock.layer(initialTime: Instant(millisecondsSinceEpoch: 5000)))
+        )
+        #expect(now == 5000)
+        #expect(liveIsLive)
+    }
+
+    @Test("under layer, advance wakes the fibers forked beneath it outside runEffectTest")
+    func layerAdvancesOutsideTestRuntime() async throws {
+        let events = Events()
+        try await Effect.run(
+            Effect.sleep(for: .seconds(60)).andThen(events.recordTime("woke")).forkChild()
+                .flatMap { fiber in TestClock.advance(by: .seconds(60)).andThen(fiber.join) }
+                .providing(TestClock.layer())
+        )
+        #expect(events.entries == ["woke@60000"])
+    }
 }

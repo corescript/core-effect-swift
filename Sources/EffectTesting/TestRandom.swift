@@ -55,6 +55,12 @@ extension TestRandom: CoreRandomConvertible {
 }
 
 extension TestRandom {
+    /// A layer that replaces the fiber's generator with a fresh test generator seeded with
+    /// `seed`, as `TestRandom(seed:)` starts.
+    public static func layer(seed: UInt64 = 0) -> Layer<NoRequirements, Never, NoRequirements> {
+        Layer(core: testRandomLayer(seed: seed))
+    }
+
     /// An effect that succeeds with the test runtime's ``TestRandom``, and dies with a defect
     /// naming the problem outside a test runtime.
     public static var current: Effect<TestRandom, Never, NoRequirements> {
