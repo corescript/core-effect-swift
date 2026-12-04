@@ -7,10 +7,10 @@ import Testing
 /// runtime whose clock starts at 0, as the suite requires.
 @Suite("Conformance")
 struct ConformanceTests {
-    @Test("Every vendored scenario loads")
+    @Test("Every vendored scenario loads, and this adapter claims what each one needs")
     func fixturesLoad() {
         #expect(ScenarioFixtures.all.count == 65)
-        #expect(!ScenarioFixtures.runnable.isEmpty)
+        #expect(ScenarioFixtures.runnable.count == ScenarioFixtures.all.count)
     }
 
     @Test(.timeLimit(.minutes(1)), arguments: ScenarioFixtures.runnable)
