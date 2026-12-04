@@ -69,17 +69,18 @@ run = "swift-verify-consumer"
 [tasks."build:platforms"]
 description = "Build the library for every other declared Apple platform at its deployment floor"
 run = [
-    "xcodebuild build -quiet -scheme core-effect-swift -derivedDataPath .build/xcode -destination generic/platform=iOS",
-    "xcodebuild build -quiet -scheme core-effect-swift -derivedDataPath .build/xcode -destination generic/platform=tvOS",
-    "xcodebuild build -quiet -scheme core-effect-swift -derivedDataPath .build/xcode -destination generic/platform=visionOS",
-    "xcodebuild build -quiet -scheme core-effect-swift -derivedDataPath .build/xcode -destination generic/platform=watchOS",
+    "xcodebuild build -quiet -scheme core-effect-swift-Package -derivedDataPath .build/xcode -destination generic/platform=iOS",
+    "xcodebuild build -quiet -scheme core-effect-swift-Package -derivedDataPath .build/xcode -destination generic/platform=tvOS",
+    "xcodebuild build -quiet -scheme core-effect-swift-Package -derivedDataPath .build/xcode -destination generic/platform=visionOS",
+    "xcodebuild build -quiet -scheme core-effect-swift-Package -derivedDataPath .build/xcode -destination generic/platform=watchOS",
 ]
 
 # Its own derived data, so it can run beside `build:platforms` without sharing a build database.
-# The archive lands in .build/docc/Build/Products/Debug/CoreEffect.doccarchive.
+# Each module's archive lands in .build/docc/Build/Products/Debug/<Module>.doccarchive. With more
+# than one product, Xcode names the scheme that builds every target `core-effect-swift-Package`.
 [tasks.docs]
 description = "Build the DocC archive from the documentation comments; a broken symbol link fails"
-run = "xcodebuild docbuild -quiet -scheme core-effect-swift -derivedDataPath .build/docc -destination generic/platform=macOS OTHER_DOCC_FLAGS=--warnings-as-errors"
+run = "xcodebuild docbuild -quiet -scheme core-effect-swift-Package -derivedDataPath .build/docc -destination generic/platform=macOS OTHER_DOCC_FLAGS=--warnings-as-errors"
 
 [tasks."release:prepare"]
 description = "Open or update the release pull request from the change files (CI, on main)"
