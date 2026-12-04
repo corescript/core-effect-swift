@@ -53,7 +53,7 @@ public final class PubSub: Sendable {
             let result = change(&state)
             return (result, state.wakeups.take())
         }
-        wakeups.run { id in .sync { self.update { $0.consume(id) }.value } }
+        wakeups.run { id in .claim { self.update { $0.consume(id) } } }
         return result
     }
 

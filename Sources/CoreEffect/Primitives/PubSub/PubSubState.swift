@@ -3,8 +3,9 @@
 ///
 /// Messages are numbered in publish order. Each subscriber reads from its own position, and a
 /// message stays buffered, counted against the capacity, until every subscriber that was
-/// subscribed when it was published has read it. Messages handed to a waiting taker count as read;
-/// a taker interrupted before it receives them puts them back at the front of its subscriber.
+/// subscribed when it was published has read it. Messages a waiting taker is woken for stay
+/// unread, `reserved` for it until it reads them in the step it resumes in; a taker interrupted
+/// before then gives up its reservation, so the messages stay in order for its subscriber.
 struct PubSubState {
     struct Entry {
         let value: Box
@@ -14,8 +15,8 @@ struct PubSubState {
     struct Subscriber {
         /// The number of the next message this subscriber reads.
         var next: Int
-        /// Messages given back by interrupted takers, read before `next`.
-        var returned = FIFOBuffer<Box>()
+        /// How many of its unread messages are reserved for woken takers.
+        var reserved = 0
     }
 
     struct TakeRequest {
@@ -25,8 +26,9 @@ struct PubSubState {
         let batch: Bool
     }
 
-    struct Grant {
-        let items: [Box]
+    struct Reservation {
+        let subscriber: Int
+        let count: Int
         let batch: Bool
     }
 
@@ -48,7 +50,7 @@ struct PubSubState {
     var takers = WaitQueue<TakeRequest>()
     /// Suspended publishers, each with its items not yet published.
     var publishers = WaitQueue<FIFOBuffer<Box>>()
-    var granted: [Int: Grant] = [:]
+    var reservations: [Int: Reservation] = [:]
     var wakeups = Wakeups()
 
     init(capacity: Int, strategy: Queue.Strategy) {
@@ -173,34 +175,35 @@ struct PubSubState {
 
     // MARK: Reading
 
-    /// The number of messages `subscriber` has left to read, or `nil` when it is not subscribed.
+    /// The number of messages `subscriber` has left to take, those reserved for its woken takers
+    /// excluded, or `nil` when it is not subscribed.
     func remaining(_ subscriber: Int) -> Int? {
         guard let state = subscribers[subscriber] else { return nil }
-        return state.returned.count + tail - Swift.max(state.next, head)
+        return tail - Swift.max(state.next, head) - state.reserved
     }
 
-    /// Reads up to `max` messages for `subscriber`, oldest first, and settles the buffer.
+    /// Reads up to `max` unreserved messages for `subscriber`, oldest first, and settles the
+    /// buffer.
     mutating func take(_ subscriber: Int, max: Int) -> [Box] {
         defer { settle() }
-        return read(subscriber, max: max)
+        return read(subscriber, max: Swift.min(max, remaining(subscriber) ?? 0))
     }
 
     private mutating func read(_ subscriber: Int, max: Int) -> [Box] {
         guard var state = subscribers[subscriber] else { return [] }
-        var taken = state.returned.removeFirst(max)
         let start = Swift.max(state.next, head)
-        let count = Swift.min(max - taken.count, tail - start)
-        for sequence in start..<start + count {
-            taken.append(messages[sequence - head].value)
+        let count = Swift.max(0, Swift.min(max, tail - start))
+        let taken = (start..<start + count).map { sequence in
             messages[sequence - head].unread -= 1
+            return messages[sequence - head].value
         }
         state.next = start + count
         subscribers[subscriber] = state
         return taken
     }
 
-    /// Hands messages to waiting takers, drops what every subscriber has read and admits waiting
-    /// publishers into the room, until none of these makes progress.
+    /// Wakes waiting takers, drops what every subscriber has read and admits waiting publishers
+    /// into the room, until none of these makes progress.
     private mutating func settle() {
         var progressed = true
         while progressed {
@@ -210,38 +213,50 @@ struct PubSubState {
         }
     }
 
-    /// Hands messages to every waiting taker whose subscriber has enough to read, oldest first;
-    /// returns whether it served any.
+    /// Wakes every waiting taker whose subscriber has enough unreserved messages, oldest first,
+    /// reserving those messages for it; returns whether it woke any.
     private mutating func serveTakers() -> Bool {
         var served = false
         var index = 0
         while index < takers.count {
             let taker = takers.waiters[index]
+            let subscriber = taker.request.subscriber
             let need = Swift.min(taker.request.min, capacity)
-            guard let remaining = remaining(taker.request.subscriber), remaining >= need else {
+            guard let remaining = remaining(subscriber), remaining >= need else {
                 index += 1
                 continue
             }
             takers.waiters.remove(at: index)
-            let items = read(taker.request.subscriber, max: taker.request.max)
-            granted[taker.id] = Grant(items: items, batch: taker.request.batch)
+            let count = Swift.min(taker.request.max, remaining)
+            subscribers[subscriber]?.reserved += count
+            reservations[taker.id] = Reservation(
+                subscriber: subscriber,
+                count: count,
+                batch: taker.request.batch
+            )
             wakeups.grant(taker.resume, id: taker.id)
             served = true
         }
         return served
     }
 
-    mutating func consume(_ id: Int) -> Box {
-        guard let grant = granted.removeValue(forKey: id) else {
-            preconditionFailure("a subscription taker consumed a grant it does not hold")
+    /// Reads the messages reserved for a woken taker; interrupts the taker when its subscription
+    /// has ended meanwhile.
+    mutating func consume(_ id: Int) -> Effect {
+        guard let reservation = reservations.removeValue(forKey: id) else {
+            preconditionFailure("a subscription taker read messages it had not reserved")
         }
-        return grant.batch ? Box(grant.items.map(\.value)) : grant.items[0]
+        guard subscribers[reservation.subscriber] != nil else { return .interrupt }
+        subscribers[reservation.subscriber]?.reserved -= reservation.count
+        let taken = take(reservation.subscriber, max: reservation.count)
+        return .succeed(reservation.batch ? taken.map(\.value) : taken[0].value)
     }
 
-    /// Withdraws a taker; messages it was granted go back to the front of its subscriber.
+    /// Withdraws a taker; messages reserved for it go to its subscriber's next taker.
     mutating func cancelTaker(_ id: Int, subscriber: Int) {
-        guard takers.remove(id) == nil, let grant = granted.removeValue(forKey: id) else { return }
-        subscribers[subscriber]?.returned.prepend(contentsOf: grant.items)
+        guard takers.remove(id) == nil, let reservation = reservations.removeValue(forKey: id)
+        else { return }
+        subscribers[subscriber]?.reserved -= reservation.count
         settle()
     }
 }

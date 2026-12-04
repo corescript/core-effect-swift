@@ -9,8 +9,9 @@ import Synchronization
 /// ``end``. ``shutdown`` instead discards everything at once and fails every waiter.
 ///
 /// Waiting is interruptible and fair: waiting takers and offers are served oldest first. An
-/// interrupted offer that still waited for room does not enqueue its item, and items handed to a
-/// taker that is interrupted before it receives them go to the next taker or back to the front.
+/// interrupted offer that still waited for room does not enqueue its item, and items stay in the
+/// queue, in order, until a woken taker takes them, so a taker interrupted first leaves them to
+/// the next one.
 public final class Queue: Sendable {
     /// What a bounded queue does with an item offered while it is full.
     public enum Strategy: Sendable, Equatable {
@@ -69,7 +70,7 @@ public final class Queue: Sendable {
             let result = change(&state)
             return (result, state.wakeups.take())
         }
-        wakeups.run { id in .sync { self.update { $0.consume(id) }.value } }
+        wakeups.run { id in .claim { self.update { $0.consume(id) } } }
         return result
     }
 

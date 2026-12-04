@@ -1,9 +1,11 @@
 /// A queue's state machine, free of waiting: every operation runs under the queue's lock and
 /// leaves the resumptions it decides in `wakeups`.
 ///
-/// Items handed to a waiting taker leave the buffer at once but stay `granted`, still counted
-/// against the capacity, until the taker consumes them in the step it resumes in; a taker
-/// interrupted before that gives them back to the front of the buffer.
+/// Items a waiting taker is woken for stay in the buffer, still counted against the capacity,
+/// with that many `reserved` for it until it takes them from the front in the step it resumes
+/// in, as a woken taker retries its take in Effect. A taker interrupted before then gives up its
+/// reservation, so the items stay in order for the next taker; a shutdown meanwhile discards them
+/// and fails the taker.
 struct QueueState {
     enum Status {
         case open
@@ -26,8 +28,8 @@ struct QueueState {
         let batch: Bool
     }
 
-    struct Grant {
-        let items: [Box]
+    struct Reservation {
+        let count: Int
         let batch: Bool
     }
 
@@ -42,8 +44,8 @@ struct QueueState {
     let strategy: Queue.Strategy
     var status = Status.open
     var items = FIFOBuffer<Box>()
-    var granted: [Int: Grant] = [:]
-    var grantedCount = 0
+    var reservations: [Int: Reservation] = [:]
+    var reservedCount = 0
     var takers = WaitQueue<TakeRequest>()
     var peekers = WaitQueue<Void>()
     var offers = WaitQueue<PendingOffer>()
@@ -63,16 +65,19 @@ struct QueueState {
         if case .done(let cause) = status { cause } else { nil }
     }
 
-    /// The items buffered or on their way to a taker; none once the queue is done.
+    /// The items buffered, those reserved for woken takers included; none once the queue is done.
     var size: Int {
-        doneCause == nil ? items.count + grantedCount : 0
+        doneCause == nil ? items.count : 0
     }
 
-    private var hasRoom: Bool { items.count + grantedCount < capacity }
+    /// The buffered items not reserved for a woken taker.
+    var unreserved: Int { items.count - reservedCount }
+
+    private var hasRoom: Bool { items.count < capacity }
 
     /// How many more items fit: for a queue without capacity, one per waiting taker.
     private var room: Int {
-        capacity == 0 ? takers.count - items.count : capacity - items.count - grantedCount
+        capacity == 0 ? takers.count - unreserved : capacity - items.count
     }
 
     /// How many items a taker asking for at least `min` waits for while the queue is open.
@@ -91,9 +96,10 @@ struct QueueState {
         case .suspend: return .full
         case .dropping: return .rejected
         case .sliding:
-            // With every buffered item already on its way to a taker, the newest item is the one
-            // that slides out.
-            guard capacity > 0, items.removeFirst() != nil else { return .accepted }
+            // The oldest item slides out even when it is reserved: the woken taker then takes the
+            // next one, so the newest item stays.
+            guard capacity > 0 else { return .accepted }
+            _ = items.removeFirst()
             items.append(item)
             return .accepted
         }
@@ -180,8 +186,7 @@ struct QueueState {
 
     /// Finishes an ending queue once nothing is left to take.
     mutating func settle() {
-        guard case .closing(let cause) = status, items.isEmpty, offers.isEmpty, granted.isEmpty
-        else { return }
+        guard case .closing(let cause) = status, items.isEmpty, offers.isEmpty else { return }
         finish(cause)
     }
 
