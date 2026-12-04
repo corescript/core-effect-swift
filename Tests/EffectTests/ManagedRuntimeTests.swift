@@ -24,6 +24,17 @@ struct ManagedRuntimeTests {
         #expect(one == 1)
     }
 
+    @Test("runs with a requirements proof from the main actor")
+    @MainActor
+    func runsWithProofFromMainActor() async throws {
+        let runtime = ManagedRuntime(layer: LiveModuleOne().asLayer())
+        let one = try await runtime.run(readOne()) { $0 }
+        let exit = await runtime.runExit(readOne()) { $0 }
+        await runtime.dispose()
+        #expect(one == 1)
+        #expect(exit.shape == "Success(1)")
+    }
+
     @Test("can be built synchronously")
     func buildsSynchronously() throws {
         let runtime = ManagedRuntime(layer: LiveModuleOne().asLayer())

@@ -49,7 +49,7 @@ public final class ManagedRuntime<Out, LayerFailure: Error>: Sendable {
     /// that needs them exactly; `proof` is never called.
     public func run<Body: Effectful>(
         _ effect: Body,
-        _ proof: (Out) -> Body.Requirements
+        _ proof: @Sendable (Out) -> Body.Requirements
     ) async throws -> Body.Success where Body.Success: Sendable, Body.ScopeKind == Unscoped {
         try value(of: await raw.runExit(effect.eraseToCoreEffect()), for: effect)
     }
@@ -61,7 +61,7 @@ public final class ManagedRuntime<Out, LayerFailure: Error>: Sendable {
     /// interrupts the fiber and still waits for it; `proof` is never called.
     public func runExit<Body: Effectful>(
         _ effect: Body,
-        _ proof: (Out) -> Body.Requirements
+        _ proof: @Sendable (Out) -> Body.Requirements
     ) async -> Exit<Body.Success, any Error>
     where Body.Success: Sendable, Body.ScopeKind == Unscoped {
         Exit(raw: await raw.runExit(effect.eraseToCoreEffect()))
@@ -94,7 +94,7 @@ public final class ManagedRuntime<Out, LayerFailure: Error>: Sendable {
     /// The fiber fails with the effect's or the layer's failures; `proof` is never called.
     public func fork<Body: Effectful>(
         _ effect: Body,
-        _ proof: (Out) -> Body.Requirements
+        _ proof: @Sendable (Out) -> Body.Requirements
     ) -> Fiber<Body.Success, any Error> where Body.Success: Sendable, Body.ScopeKind == Unscoped {
         Fiber(raw: raw.runFork(effect.eraseToCoreEffect()))
     }
@@ -117,7 +117,7 @@ public final class ManagedRuntime<Out, LayerFailure: Error>: Sendable {
     /// synchronously: the run fails with an `AsyncFiberDefect` defect. `proof` is never called.
     public func runSync<Body: Effectful>(
         _ effect: Body,
-        _ proof: (Out) -> Body.Requirements
+        _ proof: @Sendable (Out) -> Body.Requirements
     ) throws -> Body.Success where Body.ScopeKind == Unscoped {
         try value(of: raw.runSyncExit(effect.eraseToCoreEffect()), for: effect)
     }
@@ -127,7 +127,7 @@ public final class ManagedRuntime<Out, LayerFailure: Error>: Sendable {
     /// called.
     public func runSyncExit<Body: Effectful>(
         _ effect: Body,
-        _ proof: (Out) -> Body.Requirements
+        _ proof: @Sendable (Out) -> Body.Requirements
     ) -> Exit<Body.Success, any Error> where Body.ScopeKind == Unscoped {
         Exit(raw: raw.runSyncExit(effect.eraseToCoreEffect()))
     }
