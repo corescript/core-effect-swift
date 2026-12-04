@@ -42,8 +42,8 @@ run = [
 
 [tasks.check]
 alias = "c"
-description = "The blocking gate: tests, consumer, platform builds, docs, formatting, records"
-depends = ["test", "test:consumer", "build:platforms", "docs"]
+description = "The blocking gate: tests, stress tests under TSan, consumer, platform builds, docs, formatting, records"
+depends = ["test", "test:tsan", "test:consumer", "build:platforms", "docs"]
 run = ["hk check --all", "mise run validate"]
 
 [tasks.fmt]
@@ -65,6 +65,14 @@ alias = "t"
 description = "Run the library's Swift Testing suite on this machine"
 depends = ["build"]
 run = "swift test -Xswiftc -warnings-as-errors"
+
+# CS-0001's fourth gate: the stress suites (cancellation storms, contended primitives, concurrent
+# runtime startup and disposal) under Thread Sanitizer, in a scratch directory of their own so the
+# instrumented build does not replace the plain one.
+[tasks."test:tsan"]
+description = "Run the stress tests under Thread Sanitizer"
+depends = ["build"]
+run = "swift test --sanitize=thread --scratch-path .build/tsan -Xswiftc -warnings-as-errors --filter Stress"
 
 [tasks."test:consumer"]
 description = "Tag a snapshot v<version> and build and test Consumer/ against it through SwiftPM"
