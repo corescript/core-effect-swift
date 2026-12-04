@@ -68,6 +68,26 @@ let package = Package(
             path: "Benchmarks/EffectBenchmarks",
             swiftSettings: swiftSettings
         ),
+        // CS-0001's preview: an outside consumer's program, `swift run CartDemo`. The shop's
+        // services and effects live in a library so the companion tests can run them too. They
+        // build in plain Swift 6 mode, without the upcoming features above, as a dependent's
+        // code usually does: under `ExistentialAny`, `#yield(CartStore.self)` would have to be
+        // spelled `#yield((any CartStore).self)`.
+        .target(
+            name: "CartDemoKit",
+            dependencies: ["Effect"],
+            path: "Examples/CartDemo/CartDemoKit"
+        ),
+        .executableTarget(
+            name: "CartDemo",
+            dependencies: ["CartDemoKit", "Effect"],
+            path: "Examples/CartDemo/CartDemo"
+        ),
+        .testTarget(
+            name: "CartDemoTests",
+            dependencies: ["CartDemoKit", "Effect", "EffectTesting"],
+            path: "Examples/CartDemo/Tests"
+        ),
         .testTarget(
             name: "CoreEffectTests",
             dependencies: ["CoreEffect", "CoreEffectTesting"],
