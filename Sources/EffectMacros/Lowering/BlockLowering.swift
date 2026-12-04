@@ -13,14 +13,31 @@ final class BlockLowering {
 
     var log = DiagnosticLog()
     let analysis = ControlFlowAnalysis()
+    /// How the block's closure captures `self`, such as `self` for `[self]`, which every closure
+    /// the lowering creates captures the same way.
+    let selfCapture: String?
     private let lowerNested: NestedLowering
     /// The lowered blocks nested in this one, by their source.
     private var nestedBlocks: [String: ExprSyntax] = [:]
     private var temporaryCount = 0
     private var joinCount = 0
 
-    init(lowerNested: @escaping NestedLowering) {
+    init(selfCapture: String?, lowerNested: @escaping NestedLowering) {
+        self.selfCapture = selfCapture
         self.lowerNested = lowerNested
+    }
+
+    /// The start of a closure the lowering creates, `{ parameters in`.
+    ///
+    /// Swift allows implicit `self` in an escaping closure only when the closure itself captures
+    /// `self`, so each one repeats the block's `[self]`, and uses it, so that Swift does not warn
+    /// about a capture the closure's own code never uses.
+    func closureHead(_ parameters: String = "") -> String {
+        guard let selfCapture else {
+            return parameters.isEmpty ? "{" : "{ \(parameters) in"
+        }
+        let head = parameters.isEmpty ? "[\(selfCapture)]" : "[\(selfCapture)] \(parameters)"
+        return "{ \(head) in\n_ = self"
     }
 
     /// The body of the closure the block's `__gen` call runs, for the block's `statements`.
@@ -156,7 +173,7 @@ final class BlockLowering {
             let parameter = isLast ? finalParameter ?? lifted.temporary : lifted.temporary
             code = """
                 let \(lifted.effect) = \(liftCode(lifted, context))
-                return __scope.bind(\(lifted.effect)) { \(parameter) in
+                return __scope.bind(\(lifted.effect)) \(closureHead(parameter))
                 \(code)
                 }
                 """
@@ -188,7 +205,7 @@ final class BlockLowering {
 
     /// `let name = __scope.join { <code> }`, declaring a continuation several branches call.
     func joinDeclaration(_ name: String, _ code: String) -> String {
-        "let \(name) = __scope.join {\n\(code)\n}\n"
+        "let \(name) = __scope.join \(closureHead())\n\(code)\n}\n"
     }
 }
 

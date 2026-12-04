@@ -29,11 +29,11 @@ extension BlockLowering {
             "(failing: \($0.trimmedDescription).self)"
         }
         return """
-            return __scope.catch\(failing ?? "") { __scope in
+            return __scope.catch\(failing ?? "") \(closureHead("__scope"))
             \(body)
-            } handler: { error, __scope in
+            } handler: \(closureHead("error, __scope"))
             \(handler)
-            } then: {
+            } then: \(closureHead())
             \(continuation(rest, context, after: statement))
             }
             """
@@ -115,11 +115,11 @@ extension BlockLowering {
         cleanup.boxed = context.boxed
         let then = mayFallThrough(rest) ? closureTailCode(context.tail) : "fatalError()"
         return """
-            return __scope.ensuring { __scope in
+            return __scope.ensuring \(closureHead("__scope"))
             \(lower(rest, region))
-            } finalizer: { __scope in
+            } finalizer: \(closureHead("__scope"))
             \(lower(Array(statement.body.statements)[...], cleanup))
-            } then: {
+            } then: \(closureHead())
             \(then)
             }
             """

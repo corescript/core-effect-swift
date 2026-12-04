@@ -56,13 +56,108 @@ struct EffectFnMacroTests {
                 }
                 extension Shop.CartController {
                     func reload() -> PureEffect<Int> {
-                        return #effect("Shop::Shop.CartController.reload", fileID: "Shop/Cart.swift", line: 11) {
+                        return #__effectFnBody("Shop::Shop.CartController.reload", fileID: "Shop/Cart.swift", line: 11) {
                             1
                         }
                     }
                 }
                 """#,
             macros: ["EffectFn"]
+        )
+    }
+
+    @Test("A method whose block needs self captured becomes #__effectFnBody")
+    func methodsCapturingSelf() {
+        assertExpansion(
+            #"""
+            final class Screen {
+                @EffectFn
+                func label() -> PureEffect<String> { name }
+                @EffectFn
+                static func make() -> PureEffect<Int> { 1 }
+            }
+            actor Store {
+                @EffectFn
+                func size() -> PureEffect<Int> { count }
+            }
+            struct Counter {
+                @EffectFn
+                mutating func snapshot() -> PureEffect<Int> { count }
+                @EffectFn
+                func peek() -> PureEffect<Int> { count }
+            }
+            """#,
+            expandsTo: #"""
+                final class Screen {
+                    func label() -> PureEffect<String> {
+                        return #__effectFnBody("Shop::Screen.label", fileID: "Shop/Cart.swift", line: 3) {
+                            name
+                        }
+                    }
+                    static func make() -> PureEffect<Int> {
+                        return #effect("Shop::Screen.make", fileID: "Shop/Cart.swift", line: 5) {
+                            1
+                        }
+                    }
+                }
+                actor Store {
+                    func size() -> PureEffect<Int> {
+                        return #__effectFnBody("Shop::Store.size", fileID: "Shop/Cart.swift", line: 9) {
+                            count
+                        }
+                    }
+                }
+                struct Counter {
+                    mutating func snapshot() -> PureEffect<Int> {
+                        return #__effectFnBody("Shop::Counter.snapshot", fileID: "Shop/Cart.swift", line: 13) {
+                            count
+                        }
+                    }
+                    func peek() -> PureEffect<Int> {
+                        return #effect("Shop::Counter.peek", fileID: "Shop/Cart.swift", line: 15) {
+                            count
+                        }
+                    }
+                }
+                """#,
+            macros: ["EffectFn"]
+        )
+    }
+
+    @Test("Every closure of a block that captures self captures it too")
+    func capturedSelfExpansion() {
+        assertExpansion(
+            #"""
+            final class Screen {
+                @EffectFn
+                func shout() -> PureEffect<String> {
+                    let first = #yield(load(name))
+                    if first.isEmpty {
+                        return name
+                    }
+                    return first + name
+                }
+            }
+            """#,
+            expandsTo: #"""
+                final class Screen {
+                    func shout() -> PureEffect<String> {
+                        return {
+                            Effect.__gen(name: "Shop::Screen.shout", fileID: "Shop/Cart.swift", line: 3) { [self] __scope in
+                                _ = self
+                                let __effect_0 = __scope.lift(__resolveYield(load(name)), { $0 })
+                                return __scope.bind(__effect_0) { [self] first in
+                                    _ = self
+                                    if first.isEmpty {
+                                        return __scope.succeed(name)
+                                    }
+                                    return __scope.succeed(first + name)
+                                }
+                            }
+                        }()
+                    }
+                }
+                """#
         )
     }
 

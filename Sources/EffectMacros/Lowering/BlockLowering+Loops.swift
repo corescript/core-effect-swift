@@ -21,9 +21,10 @@ extension BlockLowering {
             bodyCode = emitBinds(condition.yields, body: guarded, body)
         }
         let code = """
-            return __scope.forEach(\(render(sequence.node, context))) { \(parameter), __scope in
+            return __scope.forEach(\(render(sequence.node, context))) \
+            \(closureHead("\(parameter), __scope"))
             \(prelude)\(bodyCode)
-            } then: {
+            } then: \(closureHead())
             \(continuation(rest, context, after: loop))
             }
             """
@@ -48,9 +49,9 @@ extension BlockLowering {
             ? lower(Array(loop.body.statements)[...], body)
             : lowerIfShape(shape, body)
         return """
-            return __scope.loop { __scope in
+            return __scope.loop \(closureHead("__scope"))
             \(bodyCode)
-            } then: {
+            } then: \(closureHead())
             \(continuation(rest, context, after: loop))
             }
             """
@@ -65,11 +66,11 @@ extension BlockLowering {
         let bodyCode = lower(Array(loop.body.statements)[...], loopBodyContext(label, context))
         let conditionCode = emitValue(lift(loop.condition, context), wrap: { $0 }, context)
         return """
-            return __scope.repeatWhile { __scope in
+            return __scope.repeatWhile \(closureHead("__scope"))
             \(bodyCode)
-            } condition: { __scope in
+            } condition: \(closureHead("__scope"))
             \(conditionCode)
-            } then: {
+            } then: \(closureHead())
             \(continuation(rest, context, after: loop))
             }
             """

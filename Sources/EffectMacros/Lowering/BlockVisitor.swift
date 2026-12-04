@@ -3,6 +3,10 @@ import SwiftSyntax
 /// The freestanding macros whose closures lower their own `#yield`s.
 let effectBlockMacroNames: Set<String> = ["effect", "scoped", "scopedEffect"]
 
+/// The effect blocks `@EffectFn` makes of an instance method's body, whose closures capture
+/// `self`; they never appear nested in another block.
+let methodBodyMacroNames: Set<String> = ["__effectFnBody", "__scopedEffectFnBody"]
+
 /// The argument of `node` when it is a `#yield(…)`.
 func yieldArgument(of node: some SyntaxProtocol) -> ExprSyntax? {
     if let macro = node.as(MacroExpansionExprSyntax.self), macro.macroName.text == "yield" {

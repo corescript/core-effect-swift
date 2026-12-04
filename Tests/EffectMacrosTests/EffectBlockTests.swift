@@ -211,9 +211,11 @@ struct EffectBlockTests {
             }
             """#,
             expandsTo: #"""
-                let program = Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 1) { [weak self] __scope in
-                    return __scope.lift(__resolveYield(self?.refresh() ?? done), { $0 })
-                }
+                let program = {
+                    Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 1) { [weak self] __scope in
+                        return __scope.lift(__resolveYield(self?.refresh() ?? done), { $0 })
+                    }
+                }()
                 """#
         )
     }

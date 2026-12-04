@@ -149,3 +149,26 @@ public macro scopedEffect<Success, Requirements>(
     _ body: () async throws -> Success
 ) -> ScopedEffect<Success, Never, Requirements> =
     #externalMacro(module: "EffectMacros", type: "EffectGenMacro")
+
+/// The `#effect` block `@EffectFn` makes of the body of an instance method that needs `self`
+/// captured, such as a class's; every closure of the lowered block captures `[self]`, so the
+/// body may use `self` implicitly as the method's body could.
+@freestanding(expression)
+public macro __effectFnBody<Success, Failure: Error, Requirements>(
+    _ name: String? = nil,
+    fileID: StaticString = #fileID,
+    line: UInt = #line,
+    _ body: () async throws -> Success
+) -> Effect<Success, Failure, Requirements> =
+    #externalMacro(module: "EffectMacros", type: "EffectGenMacro")
+
+/// The `#scopedEffect` block `@EffectFn` makes of the body of an instance method that needs
+/// `self` captured; see `#__effectFnBody`.
+@freestanding(expression)
+public macro __scopedEffectFnBody<Success, Failure: Error, Requirements>(
+    _ name: String? = nil,
+    fileID: StaticString = #fileID,
+    line: UInt = #line,
+    _ body: () async throws -> Success
+) -> ScopedEffect<Success, Failure, Requirements> =
+    #externalMacro(module: "EffectMacros", type: "EffectGenMacro")

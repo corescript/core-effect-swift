@@ -12,6 +12,8 @@ let effectMacros: [String: MacroSpec] = [
     "effect": MacroSpec(type: EffectGenMacro.self),
     "scoped": MacroSpec(type: EffectGenMacro.self),
     "scopedEffect": MacroSpec(type: EffectGenMacro.self),
+    "__effectFnBody": MacroSpec(type: EffectGenMacro.self),
+    "__scopedEffectFnBody": MacroSpec(type: EffectGenMacro.self),
     "EffectFn": MacroSpec(type: EffectFnMacro.self),
     "Service": MacroSpec(type: ServiceMacro.self, conformances: ["ServiceKey"]),
     "Layer": MacroSpec(type: LayerMacro.self),
