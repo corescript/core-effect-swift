@@ -59,39 +59,11 @@ public final class ManagedRuntime: Sendable {
     /// once; disposing the runtime interrupts it.
     public func runFork(_ effect: Effect) -> Fiber {
         let fiber = Fiber(parent: nil)
-        // The fiber claims the build before it starts, so that a disposal beginning before it
-        // runs interrupts it like any other run instead of finding the runtime disposed.
-        let start = state.withLock { state -> Start in
-            guard state.disposal == nil else { return .disposed }
-            manage(fiber, &state)
-            if let context = state.context { return .cached(context) }
-            let claim = claimBuild(&state)
-            return .building(claim.build, isNew: claim.isNew)
-        }
-        var services = Context()
-        let program: Effect
-        switch start {
-        case .disposed:
-            program = .die(RuntimeDisposedDefect())
-        case .cached(let context):
-            services = context
-            program = effect
-        case .building(let build, let isNew):
-            if isNew { launchBuild(build, executor, immediately: false) }
-            program = build.join.flatMap { context in
-                effect.providingContext(try Box(context).unbox(as: Context.self))
-            }
-        }
+        let (program, services) = prepare(effect, on: fiber, buildsImmediately: false)
         let context = Self.rootContext(executor, services: services)
         FiberLoop.launch(program, on: fiber, context: context, interruptible: true)
         fiber.addObserver { _ in self.forget(fiber) }
         return fiber
-    }
-
-    private enum Start {
-        case disposed
-        case cached(Context)
-        case building(Fiber, isNew: Bool)
     }
 
     /// Runs `effect` with the runtime's services on a new root fiber and returns its exit once
@@ -116,20 +88,60 @@ public final class ManagedRuntime: Sendable {
 
     /// Runs `effect` with the runtime's services synchronously on the calling thread, as
     /// ``Effect/runSyncExit(_:executor:context:)`` does, building the layer there if no run has.
+    ///
+    /// A run that cannot finish synchronously still belongs to the runtime: disposing it
+    /// interrupts the run's fiber and waits for its finalizers before releasing the layer.
     public func runSyncExit(_ effect: Effect) -> Exit {
-        if let cached = state.withLock({ $0.context }) {
-            return Effect.runSyncExit(effect, executor: executor, context: cached)
-        }
-        let program = contextEffect.flatMap { context in
-            effect.providingContext(try Box(context).unbox(as: Context.self))
-        }
-        return Effect.runSyncExit(program, executor: executor)
+        let fiber = Fiber(parent: nil)
+        let (program, services) = prepare(effect, on: fiber, buildsImmediately: true)
+        let exit = Effect.runSyncExit(program, on: fiber, executor: executor, context: services)
+        fiber.addObserver { _ in self.forget(fiber) }
+        return exit
     }
 
     /// Runs `effect` as ``runSyncExit(_:)`` does and returns its value, or throws its failure as
     /// ``Exit/value()`` does.
     public func runSync(_ effect: Effect) throws -> Any {
         try runSyncExit(effect).value()
+    }
+
+    /// Adds `fiber` to the fibers disposal interrupts and waits for, and returns the program it
+    /// runs `effect` with and the services it starts with.
+    ///
+    /// The fiber claims the build before it starts, so that a disposal beginning before it runs
+    /// interrupts it like any other run instead of finding the runtime disposed. A build this
+    /// call starts runs on the calling thread when `buildsImmediately`, so that a synchronous
+    /// run can use it.
+    private func prepare(
+        _ effect: Effect,
+        on fiber: Fiber,
+        buildsImmediately: Bool
+    ) -> (program: Effect, services: Context) {
+        let start = state.withLock { state -> Start in
+            guard state.disposal == nil else { return .disposed }
+            manage(fiber, &state)
+            if let context = state.context { return .cached(context) }
+            let claim = claimBuild(&state)
+            return .building(claim.build, isNew: claim.isNew)
+        }
+        switch start {
+        case .disposed:
+            return (.die(RuntimeDisposedDefect()), Context())
+        case .cached(let context):
+            return (effect, context)
+        case .building(let build, let isNew):
+            if isNew { launchBuild(build, executor, immediately: buildsImmediately) }
+            let program = build.join.flatMap { context in
+                effect.providingContext(try Box(context).unbox(as: Context.self))
+            }
+            return (program, Context())
+        }
+    }
+
+    private enum Start {
+        case disposed
+        case cached(Context)
+        case building(Fiber, isNew: Bool)
     }
 
     /// The fiber building the layer, created on first use.

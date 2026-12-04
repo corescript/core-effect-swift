@@ -58,7 +58,17 @@ extension Effect {
         executor: (any TaskExecutor)? = nil,
         context: Context = Context()
     ) -> Exit {
-        let fiber = Fiber(parent: nil)
+        runSyncExit(effect, on: Fiber(parent: nil), executor: executor, context: context)
+    }
+
+    /// Runs `effect` synchronously on the root fiber `fiber`, as
+    /// ``runSyncExit(_:executor:context:)`` does.
+    static func runSyncExit(
+        _ effect: Effect,
+        on fiber: Fiber,
+        executor: (any TaskExecutor)?,
+        context: Context
+    ) -> Exit {
         let loop = FiberLoop(
             fiber: fiber,
             context: rootContext(context, executor),

@@ -106,6 +106,41 @@ struct ManagedRuntimeDisposalTests {
         #expect(log.entries == ["request cleanup: Success", "pool closed"])
     }
 
+    @Test("finishes the cleanup of a synchronous run that suspended before releasing the layer")
+    func syncRunCleanupComesFirst() async throws {
+        let log = Log()
+        let isOpen = Ref(false)
+        let database = Effect.acquireRelease(acquire: isOpen.set(true).as("connection")) { _, _ in
+            isOpen.set(false).andThen(log.record("pool closed"))
+        }
+        let runtime = ManagedRuntime(layer: .effect("Database", database))
+        _ = try await run(runtime.contextEffect)
+        let (gate, started) = (Deferred(), Deferred())
+        let cleanup = started.succeed(()).andThen(gate.awaitValue).andThen(isOpen.get)
+            .flatMap(as: Bool.self) { open in
+                log.record("request cleanup: \(open ? "Success" : "Failure")")
+            }
+        let exit = runtime.runSyncExit(
+            Effect.service("Database").andThen(Effect.never.ensuring(cleanup))
+        )
+        #expect(exit.cause?.firstDefect is AsyncFiberDefect)
+        _ = try await run(started.awaitValue)
+        let disposing = Task { await runtime.dispose() }
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(log.entries.isEmpty, "the layer was released while the run's cleanup waited")
+        gate.open()
+        await disposing.value
+        #expect(log.entries == ["request cleanup: Success", "pool closed"])
+    }
+
+    @Test("a synchronous run after disposal dies with RuntimeDisposedDefect")
+    func syncRunAfterDisposal() async throws {
+        let runtime = ManagedRuntime(layer: Self.releasing(Fixtures.Counter()))
+        _ = try await run(runtime.contextEffect)
+        await runtime.dispose()
+        #expect(runtime.runSyncExit(.void).cause?.firstDefect is RuntimeDisposedDefect)
+    }
+
     @Test("overlapping disposal with the exported context waits for layer release")
     func overlappingDisposalWaits() async throws {
         let (started, release) = (Deferred(), Deferred())
