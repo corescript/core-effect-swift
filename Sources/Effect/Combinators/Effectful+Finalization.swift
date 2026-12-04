@@ -4,20 +4,21 @@ import CoreEffect
 // dies adds its defect to the effect's cause.
 
 extension Effectful {
-    func rawOnExit(
-        _ cleanup: @escaping @Sendable (Exit<Success, Failure>) -> Effect<Void, Never, Requirements>
+    func rawOnExit<CleanupRequirements>(
+        _ cleanup:
+            @escaping @Sendable (Exit<Success, Failure>) -> Effect<Void, Never, CleanupRequirements>
     ) -> RawEffect {
         eraseToCoreEffect().onExit { exit in cleanup(Exit(raw: exit)).raw }
     }
 
-    func rawOnInterrupt(
-        _ cleanup: @escaping @Sendable (Set<Int>) -> Effect<Void, Never, Requirements>
+    func rawOnInterrupt<CleanupRequirements>(
+        _ cleanup: @escaping @Sendable (Set<Int>) -> Effect<Void, Never, CleanupRequirements>
     ) -> RawEffect {
         eraseToCoreEffect().onInterrupt { interruptors in cleanup(interruptors).raw }
     }
 
-    func rawOnError(
-        _ cleanup: @escaping @Sendable (Cause<Failure>) -> Effect<Void, Never, Requirements>
+    func rawOnError<CleanupRequirements>(
+        _ cleanup: @escaping @Sendable (Cause<Failure>) -> Effect<Void, Never, CleanupRequirements>
     ) -> RawEffect {
         eraseToCoreEffect().onError { cause in cleanup(Cause(raw: cause)).raw }
     }
