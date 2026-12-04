@@ -78,6 +78,7 @@ do {
 ## Limits and edge cases
 
 - `#yield` works only directly inside `#effect`, `#scoped`, `#scopedEffect` and `@EffectFn` bodies. Inside a closure passed to another function, such as `items.map { #yield(…) }`, it is a compile error: use `Effect.forEach` or a `for` loop.
+- A `#yield` inside an expression runs before the rest of that statement, in reading order. Where Swift would evaluate it only sometimes, after `&&`, `||`, `??` or `?.`, in one branch of `?:`, or in a branch of an `if` or `switch` expression, the macro rejects it: move it into an `if` statement. The macro cannot see an `@autoclosure` parameter of a function you call, so `assert(#yield(isValid()))` runs `isValid()` every time, even in builds where `assert` does nothing; put a check that must not always run in an `if` statement of your own.
 - Do not `await` inside an effect block, which the compiler rejects. Wrap Swift `async` work with `Effect.async { … }` and `#yield` it; interrupting the effect cancels that task.
 - Do not call a throwing Swift function with `try` inside an effect block, which the compiler also rejects: the block's failure type could not be checked. Wrap the call with `Effect.try { … }`, which fails with the thrown error, and `#yield` it.
 - A block can mutate a `var` it declares across `#yield`s. A `var` declared outside the block cannot be mutated across a `#yield`, which is a compile error; use a `Ref`. Closures inside the block may still mutate their own parameters, as in `counter.withLock { $0 += 1 }`.
