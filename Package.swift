@@ -86,6 +86,7 @@ let package = Package(
         .testTarget(
             name: "EffectMacrosTests",
             dependencies: [
+                "Effect",
                 "EffectMacros",
                 .product(name: "SwiftSyntax", package: "swift-syntax"),
                 .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
