@@ -1,0 +1,30 @@
+{
+    "id": "core/deferred-hands-a-value-between-fibers",
+    "description": "A fiber awaiting a deferred resumes with the value another fiber completes it with.",
+    "capabilities": ["core"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            { "op": "deferredMake", "bind": "mailbox" },
+            {
+                "op": "forkChild",
+                "bind": "receiver",
+                "body": {
+                    "op": "sequence",
+                    "steps": [
+                        { "op": "deferredAwait", "bind": "message", "deferred": "mailbox" },
+                        { "op": "recordEvent", "label": "received" },
+                        { "op": "var", "name": "message" }
+                    ]
+                }
+            },
+            { "op": "recordEvent", "label": "sending" },
+            { "op": "deferredSucceed", "deferred": "mailbox", "value": "hello" },
+            { "op": "join", "fiber": "receiver" }
+        ]
+    },
+    "expected": {
+        "exit": { "kind": "success", "value": "hello" },
+        "events": ["sending", "received"]
+    }
+}

@@ -1,0 +1,25 @@
+{
+    "id": "interruption/interrupted-fiber-exits-as-interrupted",
+    "description": "Interrupting a suspended fiber ends it with an Interrupt reason.",
+    "capabilities": ["core", "interruption"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            { "op": "deferredMake", "bind": "never" },
+            {
+                "op": "forkChild",
+                "bind": "child",
+                "body": { "op": "deferredAwait", "deferred": "never" }
+            },
+            { "op": "interrupt", "fiber": "child" },
+            { "op": "exit", "body": { "op": "join", "fiber": "child" } }
+        ]
+    },
+    "expected": {
+        "exit": {
+            "kind": "success",
+            "value": { "kind": "failure", "reasons": [{ "kind": "interrupt" }] }
+        },
+        "events": []
+    }
+}

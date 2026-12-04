@@ -1,0 +1,14 @@
+{
+    "id": "cause/catch-all-does-not-catch-defects",
+    "description": "catchAll handles only typed failures; a defect passes through.",
+    "capabilities": ["core"],
+    "program": {
+        "op": "catchAll",
+        "body": { "op": "die", "defect": "bug" },
+        "handler": { "op": "recordEvent", "label": "handled" }
+    },
+    "expected": {
+        "exit": { "kind": "failure", "reasons": [{ "kind": "die", "defect": "bug" }] },
+        "events": []
+    }
+}

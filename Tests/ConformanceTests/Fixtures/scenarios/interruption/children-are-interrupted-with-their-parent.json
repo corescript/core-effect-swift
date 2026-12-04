@@ -1,0 +1,51 @@
+{
+    "id": "interruption/children-are-interrupted-with-their-parent",
+    "description": "A fiber forked with forkChild is interrupted when its parent fiber completes.",
+    "capabilities": ["core", "interruption"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            { "op": "deferredMake", "bind": "started" },
+            { "op": "deferredMake", "bind": "never" },
+            {
+                "op": "forkChild",
+                "bind": "parent",
+                "body": {
+                    "op": "sequence",
+                    "steps": [
+                        {
+                            "op": "forkChild",
+                            "bind": "child",
+                            "body": {
+                                "op": "ensuring",
+                                "body": {
+                                    "op": "sequence",
+                                    "steps": [
+                                        {
+                                            "op": "deferredSucceed",
+                                            "deferred": "started",
+                                            "value": null
+                                        },
+                                        { "op": "deferredAwait", "deferred": "never" }
+                                    ]
+                                },
+                                "finalizer": { "op": "recordEvent", "label": "child:finalizer" }
+                            }
+                        },
+                        { "op": "deferredAwait", "deferred": "started" },
+                        { "op": "var", "name": "child" }
+                    ]
+                }
+            },
+            { "op": "join", "bind": "child", "fiber": "parent" },
+            { "op": "exit", "body": { "op": "join", "fiber": "child" } }
+        ]
+    },
+    "expected": {
+        "exit": {
+            "kind": "success",
+            "value": { "kind": "failure", "reasons": [{ "kind": "interrupt" }] }
+        },
+        "events": ["child:finalizer"]
+    }
+}

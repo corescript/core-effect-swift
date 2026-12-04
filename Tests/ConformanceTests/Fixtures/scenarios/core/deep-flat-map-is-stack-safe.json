@@ -1,0 +1,18 @@
+{
+    "id": "core/deep-flat-map-is-stack-safe",
+    "description": "A chain of 10,000 flatMaps runs without exhausting the host's stack.",
+    "capabilities": ["core"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            { "op": "refMake", "bind": "counter", "value": 0 },
+            {
+                "op": "loop",
+                "times": 10000,
+                "body": { "op": "refUpdate", "ref": "counter", "add": 1 }
+            },
+            { "op": "refGet", "ref": "counter" }
+        ]
+    },
+    "expected": { "exit": { "kind": "success", "value": 10000 }, "events": [] }
+}

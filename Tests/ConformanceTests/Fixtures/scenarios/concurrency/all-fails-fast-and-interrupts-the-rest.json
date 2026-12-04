@@ -1,0 +1,41 @@
+{
+    "id": "concurrency/all-fails-fast-and-interrupts-the-rest",
+    "description": "When one concurrent program fails, all fails with its error after interrupting the others.",
+    "capabilities": ["core", "concurrency", "test-clock", "interruption"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            {
+                "op": "forkChild",
+                "bind": "both",
+                "body": {
+                    "op": "all",
+                    "programs": [
+                        {
+                            "op": "sequence",
+                            "steps": [
+                                { "op": "sleep", "millis": 100 },
+                                { "op": "fail", "error": "boom" }
+                            ]
+                        },
+                        {
+                            "op": "ensuring",
+                            "body": { "op": "sleep", "millis": 1000 },
+                            "finalizer": { "op": "recordEvent", "label": "sibling:finalized" }
+                        }
+                    ],
+                    "concurrency": "unbounded"
+                }
+            },
+            { "op": "testClockAdjust", "millis": 100 },
+            { "op": "exit", "body": { "op": "join", "fiber": "both" } }
+        ]
+    },
+    "expected": {
+        "exit": {
+            "kind": "success",
+            "value": { "kind": "failure", "reasons": [{ "kind": "fail", "error": "boom" }] }
+        },
+        "events": ["sibling:finalized"]
+    }
+}

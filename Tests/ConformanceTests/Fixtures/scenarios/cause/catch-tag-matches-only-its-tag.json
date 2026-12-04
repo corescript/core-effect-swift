@@ -1,0 +1,29 @@
+{
+    "id": "cause/catch-tag-matches-only-its-tag",
+    "description": "catchTag handles errors whose _tag matches and lets every other error through.",
+    "capabilities": ["core"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            {
+                "op": "catchTag",
+                "body": { "op": "fail", "error": { "_tag": "NotFound" } },
+                "tag": "NotFound",
+                "handler": { "op": "recordEvent", "label": "handled:NotFound" }
+            },
+            {
+                "op": "catchTag",
+                "body": { "op": "fail", "error": { "_tag": "Timeout" } },
+                "tag": "NotFound",
+                "handler": { "op": "recordEvent", "label": "handled:Timeout" }
+            }
+        ]
+    },
+    "expected": {
+        "exit": {
+            "kind": "failure",
+            "reasons": [{ "kind": "fail", "error": { "_tag": "Timeout" } }]
+        },
+        "events": ["handled:NotFound"]
+    }
+}

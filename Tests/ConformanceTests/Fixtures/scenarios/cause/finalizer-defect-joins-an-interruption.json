@@ -1,0 +1,40 @@
+{
+    "id": "cause/finalizer-defect-joins-an-interruption",
+    "description": "When an interrupted fiber's finalizer dies, its cause holds both the interruption and the defect.",
+    "capabilities": ["core", "interruption"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            { "op": "deferredMake", "bind": "started" },
+            { "op": "deferredMake", "bind": "never" },
+            {
+                "op": "forkChild",
+                "bind": "child",
+                "body": {
+                    "op": "ensuring",
+                    "body": {
+                        "op": "sequence",
+                        "steps": [
+                            { "op": "deferredSucceed", "deferred": "started", "value": null },
+                            { "op": "deferredAwait", "deferred": "never" }
+                        ]
+                    },
+                    "finalizer": { "op": "die", "defect": "cleanup failed" }
+                }
+            },
+            { "op": "deferredAwait", "deferred": "started" },
+            { "op": "interrupt", "fiber": "child" },
+            { "op": "exit", "body": { "op": "join", "fiber": "child" } }
+        ]
+    },
+    "expected": {
+        "exit": {
+            "kind": "success",
+            "value": {
+                "kind": "failure",
+                "reasons": [{ "kind": "die", "defect": "cleanup failed" }, { "kind": "interrupt" }]
+            }
+        },
+        "events": []
+    }
+}

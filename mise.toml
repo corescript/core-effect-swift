@@ -110,3 +110,21 @@ run = "workbench beads claim --output text"
 [tasks."beads:close"]
 description = """Close a Beads item as this machine's claimant, then sync: `mise run beads:close -- <id> --reason "<reason>"`"""
 run = "workbench beads close --output text"
+
+# The vendored copy is byte-for-byte the pinned commit's `scenarios/`, so dprint skips it.
+[tasks."conformance:sync"]
+description = "Replace Tests/ConformanceTests/Fixtures with core-effect-conformance's scenarios at a commit: `mise run conformance:sync -- [<sha>]`"
+usage = 'arg "[commit]" help="Commit to pin; defaults to the one in Fixtures/COMMIT"'
+run = '''
+set -eu
+fixtures=Tests/ConformanceTests/Fixtures
+commit="${usage_commit:-$(cat "$fixtures/COMMIT")}"
+scratch="$(mktemp -d)"
+trap 'rm -rf "$scratch"' EXIT
+git -C "$scratch" init -q
+git -C "$scratch" fetch -q --depth 1 https://github.com/corescript/core-effect-conformance.git "$commit"
+git -C "$scratch" checkout -q FETCH_HEAD
+rm -rf "$fixtures/scenarios"
+cp -R "$scratch/scenarios" "$fixtures/scenarios"
+git -C "$scratch" rev-parse HEAD > "$fixtures/COMMIT"
+'''

@@ -1,0 +1,52 @@
+{
+    "id": "interruption/interrupt-waits-for-finalizers",
+    "description": "interrupt returns only after the interrupted fiber's finalizers, including asynchronous ones, have run.",
+    "capabilities": ["core", "interruption", "test-clock"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            { "op": "deferredMake", "bind": "started" },
+            { "op": "deferredMake", "bind": "never" },
+            { "op": "deferredMake", "bind": "finalizing" },
+            {
+                "op": "forkChild",
+                "bind": "child",
+                "body": {
+                    "op": "ensuring",
+                    "body": {
+                        "op": "sequence",
+                        "steps": [
+                            { "op": "deferredSucceed", "deferred": "started", "value": null },
+                            { "op": "deferredAwait", "deferred": "never" }
+                        ]
+                    },
+                    "finalizer": {
+                        "op": "sequence",
+                        "steps": [
+                            { "op": "deferredSucceed", "deferred": "finalizing", "value": null },
+                            { "op": "sleep", "millis": 100 },
+                            { "op": "recordTime", "label": "finalizer:end" }
+                        ]
+                    }
+                }
+            },
+            { "op": "deferredAwait", "deferred": "started" },
+            {
+                "op": "forkChild",
+                "body": {
+                    "op": "sequence",
+                    "steps": [
+                        { "op": "deferredAwait", "deferred": "finalizing" },
+                        { "op": "testClockAdjust", "millis": 100 }
+                    ]
+                }
+            },
+            { "op": "interrupt", "fiber": "child" },
+            { "op": "recordTime", "label": "interrupt:returned" }
+        ]
+    },
+    "expected": {
+        "exit": { "kind": "success" },
+        "events": ["finalizer:end@100", "interrupt:returned@100"]
+    }
+}

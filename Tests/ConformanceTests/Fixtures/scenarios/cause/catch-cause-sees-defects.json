@@ -1,0 +1,15 @@
+{
+    "id": "cause/catch-cause-sees-defects",
+    "description": "catchCause handles any cause, including a defect, and receives its reasons.",
+    "capabilities": ["core"],
+    "program": {
+        "op": "catchCause",
+        "body": { "op": "die", "defect": "bug" },
+        "as": "cause",
+        "handler": { "op": "var", "name": "cause" }
+    },
+    "expected": {
+        "exit": { "kind": "success", "value": { "reasons": [{ "kind": "die", "defect": "bug" }] } },
+        "events": []
+    }
+}

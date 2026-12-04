@@ -1,0 +1,26 @@
+{
+    "id": "cause/exit-reifies-every-outcome",
+    "description": "exit turns success, failure, defect and interruption into values without failing.",
+    "capabilities": ["core", "interruption"],
+    "program": {
+        "op": "all",
+        "programs": [
+            { "op": "exit", "body": { "op": "succeed", "value": 1 } },
+            { "op": "exit", "body": { "op": "fail", "error": "error" } },
+            { "op": "exit", "body": { "op": "die", "defect": "defect" } },
+            { "op": "exit", "body": { "op": "interruptSelf" } }
+        ]
+    },
+    "expected": {
+        "exit": {
+            "kind": "success",
+            "value": [
+                { "kind": "success", "value": 1 },
+                { "kind": "failure", "reasons": [{ "kind": "fail", "error": "error" }] },
+                { "kind": "failure", "reasons": [{ "kind": "die", "defect": "defect" }] },
+                { "kind": "failure", "reasons": [{ "kind": "interrupt" }] }
+            ]
+        },
+        "events": []
+    }
+}

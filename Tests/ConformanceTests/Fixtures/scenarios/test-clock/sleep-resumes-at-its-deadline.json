@@ -1,0 +1,26 @@
+{
+    "id": "test-clock/sleep-resumes-at-its-deadline",
+    "description": "A sleeping fiber resumes once virtual time reaches its deadline, and not before.",
+    "capabilities": ["core", "test-clock"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            {
+                "op": "forkChild",
+                "bind": "sleeper",
+                "body": {
+                    "op": "sequence",
+                    "steps": [
+                        { "op": "sleep", "millis": 1000 },
+                        { "op": "recordTime", "label": "woke" }
+                    ]
+                }
+            },
+            { "op": "testClockAdjust", "millis": 999 },
+            { "op": "recordTime", "label": "before-deadline" },
+            { "op": "testClockAdjust", "millis": 1 },
+            { "op": "join", "fiber": "sleeper" }
+        ]
+    },
+    "expected": { "exit": { "kind": "success" }, "events": ["before-deadline@999", "woke@1000"] }
+}

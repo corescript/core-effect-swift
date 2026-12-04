@@ -1,0 +1,35 @@
+{
+    "id": "schedule/retry-exponential-backs-off",
+    "description": "exponential(base) waits base, then base*2, then base*4 between attempts.",
+    "capabilities": ["core", "schedule", "test-clock"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            {
+                "op": "forkChild",
+                "bind": "retrying",
+                "body": {
+                    "op": "retry",
+                    "body": {
+                        "op": "sequence",
+                        "steps": [
+                            { "op": "recordTime", "label": "attempt" },
+                            { "op": "fail", "error": "down" }
+                        ]
+                    },
+                    "schedule": { "op": "scheduleExponential", "millis": 100 },
+                    "times": 3
+                }
+            },
+            { "op": "testClockAdjust", "millis": 1000 },
+            { "op": "exit", "body": { "op": "join", "fiber": "retrying" } }
+        ]
+    },
+    "expected": {
+        "exit": {
+            "kind": "success",
+            "value": { "kind": "failure", "reasons": [{ "kind": "fail", "error": "down" }] }
+        },
+        "events": ["attempt@0", "attempt@100", "attempt@300", "attempt@700"]
+    }
+}

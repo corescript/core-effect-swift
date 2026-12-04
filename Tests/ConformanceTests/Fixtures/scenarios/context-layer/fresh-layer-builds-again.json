@@ -1,0 +1,49 @@
+{
+    "id": "context-layer/fresh-layer-builds-again",
+    "description": "layerFresh opts out of sharing: each occurrence builds its own instance.",
+    "capabilities": ["core", "context", "layer"],
+    "layers": {
+        "config": {
+            "op": "layerScoped",
+            "service": "Config",
+            "body": { "op": "syncRecord", "label": "build:config", "value": "cfg" }
+        }
+    },
+    "program": {
+        "op": "provideLayer",
+        "layer": {
+            "op": "layerMerge",
+            "layers": [
+                {
+                    "op": "layerProvide",
+                    "layer": {
+                        "op": "layerScoped",
+                        "service": "Api",
+                        "body": { "op": "serviceGet", "service": "Config" }
+                    },
+                    "dependency": { "op": "layerFresh", "layer": "config" }
+                },
+                {
+                    "op": "layerProvide",
+                    "layer": {
+                        "op": "layerScoped",
+                        "service": "Jobs",
+                        "body": { "op": "serviceGet", "service": "Config" }
+                    },
+                    "dependency": { "op": "layerFresh", "layer": "config" }
+                }
+            ]
+        },
+        "body": {
+            "op": "all",
+            "programs": [
+                { "op": "serviceGet", "service": "Api" },
+                { "op": "serviceGet", "service": "Jobs" }
+            ]
+        }
+    },
+    "expected": {
+        "exit": { "kind": "success", "value": ["cfg", "cfg"] },
+        "events": ["build:config", "build:config"]
+    }
+}

@@ -1,0 +1,41 @@
+{
+    "id": "test-clock/timeout-fails-a-slow-program",
+    "description": "timeout interrupts a program still running at the deadline, runs its finalizers and fails with TimeoutError.",
+    "capabilities": ["core", "test-clock", "interruption"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            {
+                "op": "forkChild",
+                "bind": "timed",
+                "body": {
+                    "op": "timeout",
+                    "body": {
+                        "op": "ensuring",
+                        "body": {
+                            "op": "sequence",
+                            "steps": [
+                                { "op": "sleep", "millis": 2000 },
+                                { "op": "recordEvent", "label": "slow:done" }
+                            ]
+                        },
+                        "finalizer": { "op": "recordTime", "label": "slow:finalized" }
+                    },
+                    "millis": 1000
+                }
+            },
+            { "op": "testClockAdjust", "millis": 1000 },
+            { "op": "exit", "body": { "op": "join", "fiber": "timed" } }
+        ]
+    },
+    "expected": {
+        "exit": {
+            "kind": "success",
+            "value": {
+                "kind": "failure",
+                "reasons": [{ "kind": "fail", "error": { "_tag": "TimeoutError" } }]
+            }
+        },
+        "events": ["slow:finalized@1000"]
+    }
+}

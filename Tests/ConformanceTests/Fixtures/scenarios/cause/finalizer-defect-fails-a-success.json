@@ -1,0 +1,14 @@
+{
+    "id": "cause/finalizer-defect-fails-a-success",
+    "description": "A finalizer that dies turns the body's success into that defect.",
+    "capabilities": ["core"],
+    "program": {
+        "op": "ensuring",
+        "body": { "op": "succeed", "value": "ok" },
+        "finalizer": { "op": "die", "defect": "cleanup failed" }
+    },
+    "expected": {
+        "exit": { "kind": "failure", "reasons": [{ "kind": "die", "defect": "cleanup failed" }] },
+        "events": []
+    }
+}

@@ -1,0 +1,17 @@
+{
+    "id": "core/join-returns-the-child-value",
+    "description": "Joining a forked fiber waits for it and succeeds with its value.",
+    "capabilities": ["core"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            {
+                "op": "forkChild",
+                "bind": "child",
+                "body": { "op": "syncRecord", "label": "child", "value": 42 }
+            },
+            { "op": "join", "fiber": "child" }
+        ]
+    },
+    "expected": { "exit": { "kind": "success", "value": 42 }, "events": ["child"] }
+}

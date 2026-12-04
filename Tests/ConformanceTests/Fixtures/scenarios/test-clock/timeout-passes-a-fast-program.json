@@ -1,0 +1,28 @@
+{
+    "id": "test-clock/timeout-passes-a-fast-program",
+    "description": "timeout succeeds with the program's value when it completes before the deadline.",
+    "capabilities": ["core", "test-clock", "interruption"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            {
+                "op": "forkChild",
+                "bind": "timed",
+                "body": {
+                    "op": "timeout",
+                    "body": {
+                        "op": "sequence",
+                        "steps": [
+                            { "op": "sleep", "millis": 500 },
+                            { "op": "succeed", "value": "fast" }
+                        ]
+                    },
+                    "millis": 1000
+                }
+            },
+            { "op": "testClockAdjust", "millis": 1000 },
+            { "op": "join", "fiber": "timed" }
+        ]
+    },
+    "expected": { "exit": { "kind": "success", "value": "fast" }, "events": [] }
+}
