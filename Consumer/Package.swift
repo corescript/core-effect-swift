@@ -15,7 +15,10 @@ let package = Package(
     targets: [
         .testTarget(
             name: "ConsumerTests",
-            dependencies: [.product(name: "CoreEffect", package: "core-effect-swift")]
+            dependencies: [
+                .product(name: "CoreEffect", package: "core-effect-swift"),
+                .product(name: "Effect", package: "core-effect-swift"),
+            ]
         )
     ],
     swiftLanguageModes: [.v6]
