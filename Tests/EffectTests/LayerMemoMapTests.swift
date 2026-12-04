@@ -78,4 +78,15 @@ struct LayerMemoMapTests {
         let exit = await Effect.runExit(program)
         #expect(exit.cause?.firstError == TestError("built"))
     }
+
+    @Test("CurrentMemoMap is unset outside a layer and set for the effects a layer provides")
+    func currentMemoMap() async throws {
+        let isSet = Effect.reference(References.CurrentMemoMap.self).map { $0 != nil }
+        let isSetUnderModuleOne = Effect.service(ModuleOneService.self).flatMap { _ in isSet }
+        #expect(try await Effect.run(isSet) == false)
+        #expect(try await Effect.run(isSetUnderModuleOne.providing(makeLayer1(Log()))) == true)
+        #expect(try await Effect.run(isSet.locally(References.CurrentMemoMap.self, MemoMap())))
+        let unsetInside = isSetUnderModuleOne.locally(References.CurrentMemoMap.self, nil)
+        #expect(try await Effect.run(unsetInside.providing(makeLayer1(Log()))) == false)
+    }
 }

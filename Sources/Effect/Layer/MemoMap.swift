@@ -14,6 +14,10 @@ public final class MemoMap: Sendable {
         raw = CoreEffect.MemoMap()
     }
 
+    init(raw: CoreEffect.MemoMap) {
+        self.raw = raw
+    }
+
     /// An effect that creates an empty memo map.
     public static func make() -> Effect<MemoMap, Never, NoRequirements> {
         .sync { MemoMap() }

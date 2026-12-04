@@ -69,6 +69,17 @@ extension References {
         /// The native tracer.
         public static var defaultValue: any Effect::Tracer { NativeTracer() }
     }
+
+    /// The memo map a layer build in progress uses, which nested builds fork; by default none.
+    ///
+    /// A layer build sets it, and so does the context a layer provides, so that effects given
+    /// those services share it with the layers they provide in turn.
+    public enum CurrentMemoMap: ReferenceKey {
+        /// The stable ID the value is stored under.
+        public static let id = "effect/Layer/CurrentMemoMap"
+        /// No memo map.
+        public static var defaultValue: MemoMap? { nil }
+    }
 }
 
 extension References.Clock: RuntimeReferenceKey, ErasedValueBridging {
@@ -164,5 +175,19 @@ extension References.Tracer: RuntimeReferenceKey, ErasedValueBridging {
 
     static func project(_ value: Any) -> Any? {
         (value as? any CoreEffect.Tracer).map(TracerBridge.project)
+    }
+}
+
+extension References.CurrentMemoMap: RuntimeReferenceKey, ErasedValueBridging {
+    static var reference: CoreEffect.Reference { CoreEffect.References.currentMemoMap }
+
+    static func erase(_ value: Any) -> Any {
+        guard let memoMap = value as? MemoMap? else { return value }
+        return memoMap?.raw as Any
+    }
+
+    static func project(_ value: Any) -> Any? {
+        guard let raw = value as? CoreEffect.MemoMap? else { return nil }
+        return raw.map(MemoMap.init(raw:)) as Any
     }
 }
