@@ -11,6 +11,7 @@ let effectMacros: [String: MacroSpec] = [
     "effect": MacroSpec(type: EffectGenMacro.self),
     "scoped": MacroSpec(type: EffectGenMacro.self),
     "scopedEffect": MacroSpec(type: EffectGenMacro.self),
+    "EffectFn": MacroSpec(type: EffectFnMacro.self),
 ]
 
 /// Asserts that `source`, in the file `Shop/Cart.swift`, expands to `expanded` and reports
