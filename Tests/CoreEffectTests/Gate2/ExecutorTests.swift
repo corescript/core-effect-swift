@@ -1,6 +1,11 @@
 import CoreEffect
-import Foundation
 import Testing
+
+#if canImport(Darwin)
+    import Darwin
+#elseif canImport(Glibc)
+    import Glibc
+#endif
 
 /// CS-0001 verification gate 2: multi-fiber workloads on `FIFOExecutor` and `Worker` take turns
 /// in exact FIFO order, as JavaScript jobs do.
@@ -29,17 +34,17 @@ struct ExecutorTests {
 
     @Test("every fiber and async operation of a run prefers the executor's one thread")
     func runsOnTheExecutorThread() async throws {
-        let label = "fifo-thread"
-        let onThread: Effect = .sync { currentThreadName() == label }
+        let thread: Effect = .sync { currentThreadID() }
         let effect = Effect.all([
-            onThread,
-            onThread.forkChild().flatMap(as: Fiber.self) { $0.join },
-            Effect.async { () -> Bool in currentThreadName() == label },
-            Effect.yieldNow.andThen(onThread),
+            thread,
+            thread.forkChild().flatMap(as: Fiber.self) { $0.join },
+            Effect.async { currentThreadID() },
+            Effect.yieldNow.andThen(thread),
         ])
-        let exit = await Effect.runExit(effect, executor: FIFOExecutor(label: label))
-        let values = try Box(exit.value()).unbox(as: [Any].self)
-        #expect(values.compactMap { $0 as? Bool } == [true, true, true, true])
+        let exit = await Effect.runExit(effect, executor: FIFOExecutor(label: "fifo-thread"))
+        let threads = try Box(exit.value()).unbox(as: [Any].self).compactMap { $0 as? UInt }
+        #expect(threads.count == 4)
+        #expect(Set(threads).count == 1)
     }
 
     @Test("fibers resumed by callbacks continue in the order they were resumed")
@@ -68,8 +73,13 @@ struct ExecutorTests {
         let exit = await worker.run(Self.roundRobin(log))
         #expect(exit.isSuccess)
         #expect(log.entries == Self.roundRobinOrder)
-        let onThread = await worker.run(.sync { currentThreadName() == "worker" })
-        #expect(try onThread.value() as? Bool == true)
+        let thread: Effect = .sync { currentThreadID() }
+        let first = try await worker.run(thread).value() as? UInt
+        let second = try await worker.run(Effect.yieldNow.andThen(thread)).value() as? UInt
+        let elsewhere = try await Worker(label: "other").run(thread).value() as? UInt
+        #expect(first != nil)
+        #expect(first == second)
+        #expect(first != elsewhere)
         #expect(worker.label == "worker")
     }
 
@@ -88,7 +98,11 @@ struct ExecutorTests {
     }
 }
 
-/// The name of the calling thread; a function, because async code cannot read `Thread.current`.
-private func currentThreadName() -> String? {
-    Thread.current.name
+/// An identifier of the calling thread.
+private func currentThreadID() -> UInt {
+    #if canImport(Darwin)
+        UInt(bitPattern: pthread_self())
+    #else
+        UInt(pthread_self())
+    #endif
 }
