@@ -86,6 +86,26 @@ struct EffectFnMacroTests {
         )
     }
 
+    @Test("@EffectFn(span: .none) makes an unnamed block that runs in no span")
+    func noSpan() {
+        assertExpansion(
+            #"""
+            @EffectFn(span: .none)
+            func loadCart() -> IOEffect<Cart, LoadCartError> {
+                #yield(find())
+            }
+            """#,
+            expandsTo: #"""
+                func loadCart() -> IOEffect<Cart, LoadCartError> {
+                    return #effect {
+                        #yield(find())
+                    }
+                }
+                """#,
+            macros: ["EffectFn"]
+        )
+    }
+
     @Test("A function returning ScopedEffect becomes a #scopedEffect block")
     func scopedEffectReturn() {
         assertExpansion(

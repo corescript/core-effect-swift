@@ -1,12 +1,13 @@
 public import SwiftSyntax
 public import SwiftSyntaxMacros
 
-/// `@EffectFn` and `@EffectFn("name")`: makes a function's body the body of the effect it
-/// returns.
+/// `@EffectFn`, `@EffectFn("name")` and `@EffectFn(span: .none)`: makes a function's body the
+/// body of the effect it returns.
 ///
 /// The body becomes `return #effect(<name>) { <body> }`, or `#scopedEffect` for a function
 /// returning a `ScopedEffect`, so the declared return type gives the block its success,
-/// failure, and requirements. The name defaults to `Module::EnclosingTypes.function`.
+/// failure, and requirements. The name defaults to `Module::EnclosingTypes.function`. With
+/// `span: .none` the block is unnamed and runs in no span, as Effect's `fnUntraced`.
 public struct EffectFnMacro: BodyMacro {
     /// The function's new body.
     public static func expansion(
@@ -26,15 +27,21 @@ public struct EffectFnMacro: BodyMacro {
             let site = function.signature.returnClause.map(Syntax.init) ?? Syntax(function.name)
             throw diagnosticsError(.effectFnReturnType, at: site)
         }
-        let site = MacroSite(of: function.funcKeyword, in: context)
-        let explicitName = node.arguments?.as(LabeledExprListSyntax.self)?.first?.expression
-        let name =
-            explicitName?.trimmedDescription
-            ?? derivedIdentifier(plainName(function.name), at: site, in: context)
+        let argument = node.arguments?.as(LabeledExprListSyntax.self)?.first
+        let opener: String
+        if argument?.label?.text == "span" {
+            opener = "#\(macro)"
+        } else {
+            let site = MacroSite(of: function.funcKeyword, in: context)
+            let name =
+                argument?.expression.trimmedDescription
+                ?? derivedIdentifier(plainName(function.name), at: site, in: context)
+            opener = "#\(macro)(\(name), fileID: \(site.fileID), line: \(site.line))"
+        }
         let statements = body.statements.trimmedDescription
         return formattedItems(
             """
-            return #\(macro)(\(name), fileID: \(site.fileID), line: \(site.line)) {
+            return \(opener) {
             \(statements)
             }
             """
