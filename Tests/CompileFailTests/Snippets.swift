@@ -103,6 +103,15 @@ enum Snippets {
         }
         """
 
+    static let yieldNonService = """
+        func notAService() -> Effect<Cart, Never, NoRequirements> {
+            #effect {
+                let cart = #yield(Cart.self)
+                return cart
+            }
+        }
+        """
+
     static let unprovidedRun = """
         func run() async throws -> Cart {
             try await Effect.run(loadCart(id: "1"))

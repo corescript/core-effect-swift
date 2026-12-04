@@ -29,6 +29,11 @@ struct CompileFailTests {
         )
     }
 
+    @Test("#yield of a type that is neither a service nor a reference is rejected")
+    func yieldNonService() throws {
+        try expectFailure(Snippets.yieldNonService, "requires that 'Cart' conform to")
+    }
+
     @Test("running an unprovided effect is rejected at Effect.run")
     func unprovidedRun() throws {
         try expectFailure(
