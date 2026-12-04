@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "core_effect_swift",
+  "project_id": "f936607e-b55a-4678-b3d0-39db83c3f730"
+}
