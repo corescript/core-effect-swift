@@ -18,6 +18,7 @@ let package = Package(
             dependencies: [
                 .product(name: "CoreEffect", package: "core-effect-swift"),
                 .product(name: "Effect", package: "core-effect-swift"),
+                .product(name: "EffectTesting", package: "core-effect-swift"),
             ]
         )
     ],
