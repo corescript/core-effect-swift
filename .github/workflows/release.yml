@@ -60,6 +60,7 @@ jobs:
         steps:
             - uses: actions/checkout@v7
             - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+            - run: apt-get update -q && apt-get install -yq --no-install-recommends curl ca-certificates
             - uses: jdx/mise-action@v5
               with:
                   install: false

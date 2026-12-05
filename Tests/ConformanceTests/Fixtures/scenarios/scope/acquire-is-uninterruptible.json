@@ -1,0 +1,53 @@
+{
+    "id": "scope/acquire-is-uninterruptible",
+    "description": "acquireRelease's acquire runs to completion even when interrupted, and its release then runs.",
+    "capabilities": ["core", "scope", "interruption", "test-clock"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            { "op": "deferredMake", "bind": "started" },
+            { "op": "deferredMake", "bind": "never" },
+            {
+                "op": "forkChild",
+                "bind": "child",
+                "body": {
+                    "op": "scoped",
+                    "body": {
+                        "op": "sequence",
+                        "steps": [
+                            {
+                                "op": "acquireRelease",
+                                "acquire": {
+                                    "op": "sequence",
+                                    "steps": [
+                                        {
+                                            "op": "deferredSucceed",
+                                            "deferred": "started",
+                                            "value": null
+                                        },
+                                        { "op": "sleep", "millis": 100 },
+                                        { "op": "recordEvent", "label": "acquired" }
+                                    ]
+                                },
+                                "release": { "op": "recordEvent", "label": "released" }
+                            },
+                            { "op": "recordEvent", "label": "using" },
+                            { "op": "deferredAwait", "deferred": "never" }
+                        ]
+                    }
+                }
+            },
+            { "op": "deferredAwait", "deferred": "started" },
+            { "op": "forkChild", "body": { "op": "testClockAdjust", "millis": 100 } },
+            { "op": "interrupt", "fiber": "child" },
+            { "op": "exit", "body": { "op": "join", "fiber": "child" } }
+        ]
+    },
+    "expected": {
+        "exit": {
+            "kind": "success",
+            "value": { "kind": "failure", "reasons": [{ "kind": "interrupt" }] }
+        },
+        "events": ["acquired", "released"]
+    }
+}

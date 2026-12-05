@@ -1,0 +1,24 @@
+{
+    "id": "core/description-reruns-on-each-execution",
+    "description": "A description does nothing until run and runs its effects again each time it is run.",
+    "capabilities": ["core"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            { "op": "refMake", "bind": "runs", "value": 0 },
+            {
+                "op": "loop",
+                "times": 3,
+                "body": {
+                    "op": "sequence",
+                    "steps": [
+                        { "op": "recordEvent", "label": "run" },
+                        { "op": "refUpdate", "ref": "runs", "add": 1 }
+                    ]
+                }
+            },
+            { "op": "refGet", "ref": "runs" }
+        ]
+    },
+    "expected": { "exit": { "kind": "success", "value": 3 }, "events": ["run", "run", "run"] }
+}

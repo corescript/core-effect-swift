@@ -1,0 +1,28 @@
+{
+    "id": "scope/lifo-finalizers-on-failure",
+    "description": "Resources acquired before a failure are released in reverse order of acquisition.",
+    "capabilities": ["core", "scope"],
+    "program": {
+        "op": "scoped",
+        "body": {
+            "op": "sequence",
+            "steps": [
+                {
+                    "op": "acquireRelease",
+                    "acquire": { "op": "recordEvent", "label": "acquire:a" },
+                    "release": { "op": "recordEvent", "label": "release:a" }
+                },
+                {
+                    "op": "acquireRelease",
+                    "acquire": { "op": "recordEvent", "label": "acquire:b" },
+                    "release": { "op": "recordEvent", "label": "release:b" }
+                },
+                { "op": "fail", "error": "boom" }
+            ]
+        }
+    },
+    "expected": {
+        "exit": { "kind": "failure", "reasons": [{ "kind": "fail", "error": "boom" }] },
+        "events": ["acquire:a", "acquire:b", "release:b", "release:a"]
+    }
+}

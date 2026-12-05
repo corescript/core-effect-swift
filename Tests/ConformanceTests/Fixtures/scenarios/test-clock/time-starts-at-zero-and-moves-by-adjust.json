@@ -1,0 +1,14 @@
+{
+    "id": "test-clock/time-starts-at-zero-and-moves-by-adjust",
+    "description": "Virtual time starts at 0 and advances only by testClockAdjust.",
+    "capabilities": ["core", "test-clock"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            { "op": "recordTime", "label": "start" },
+            { "op": "testClockAdjust", "millis": 5000 },
+            { "op": "recordTime", "label": "adjusted" }
+        ]
+    },
+    "expected": { "exit": { "kind": "success" }, "events": ["start@0", "adjusted@5000"] }
+}

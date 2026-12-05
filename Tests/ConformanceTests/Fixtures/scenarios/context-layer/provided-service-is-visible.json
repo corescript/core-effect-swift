@@ -1,0 +1,12 @@
+{
+    "id": "context-layer/provided-service-is-visible",
+    "description": "serviceGet inside provideService returns the provided value.",
+    "capabilities": ["core", "context"],
+    "program": {
+        "op": "provideService",
+        "service": "Config",
+        "value": { "env": "prod" },
+        "body": { "op": "serviceGet", "service": "Config" }
+    },
+    "expected": { "exit": { "kind": "success", "value": { "env": "prod" } }, "events": [] }
+}

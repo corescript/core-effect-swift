@@ -1,0 +1,47 @@
+{
+    "id": "interruption/nested-mask-restore-stays-uninterruptible",
+    "description": "restore of an inner mask returns to the outer mask's region, which is still uninterruptible.",
+    "capabilities": ["core", "interruption", "test-clock"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            { "op": "deferredMake", "bind": "started" },
+            {
+                "op": "forkChild",
+                "bind": "child",
+                "body": {
+                    "op": "uninterruptibleMask",
+                    "body": {
+                        "op": "uninterruptibleMask",
+                        "body": {
+                            "op": "restore",
+                            "body": {
+                                "op": "sequence",
+                                "steps": [
+                                    {
+                                        "op": "deferredSucceed",
+                                        "deferred": "started",
+                                        "value": null
+                                    },
+                                    { "op": "sleep", "millis": 1000 },
+                                    { "op": "recordEvent", "label": "inner:end" }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            { "op": "deferredAwait", "deferred": "started" },
+            { "op": "forkChild", "body": { "op": "testClockAdjust", "millis": 1000 } },
+            { "op": "interrupt", "fiber": "child" },
+            { "op": "exit", "body": { "op": "join", "fiber": "child" } }
+        ]
+    },
+    "expected": {
+        "exit": {
+            "kind": "success",
+            "value": { "kind": "failure", "reasons": [{ "kind": "interrupt" }] }
+        },
+        "events": ["inner:end"]
+    }
+}

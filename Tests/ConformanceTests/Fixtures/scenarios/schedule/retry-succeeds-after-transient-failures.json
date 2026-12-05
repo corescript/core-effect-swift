@@ -1,0 +1,36 @@
+{
+    "id": "schedule/retry-succeeds-after-transient-failures",
+    "description": "retry stops at the first success and succeeds with its value.",
+    "capabilities": ["core", "schedule"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            { "op": "refMake", "bind": "attempts", "value": 0 },
+            {
+                "op": "retry",
+                "bind": "result",
+                "body": {
+                    "op": "sequence",
+                    "steps": [
+                        { "op": "refUpdate", "ref": "attempts", "add": 1 },
+                        {
+                            "op": "if",
+                            "condition": { "ref": "attempts", "lessThan": 3 },
+                            "then": { "op": "fail", "error": "flaky" },
+                            "else": { "op": "succeed", "value": "ok" }
+                        }
+                    ]
+                },
+                "schedule": { "op": "scheduleRecurs", "times": 5 }
+            },
+            {
+                "op": "all",
+                "programs": [
+                    { "op": "var", "name": "result" },
+                    { "op": "refGet", "ref": "attempts" }
+                ]
+            }
+        ]
+    },
+    "expected": { "exit": { "kind": "success", "value": ["ok", 3] }, "events": [] }
+}

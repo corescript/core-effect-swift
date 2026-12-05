@@ -1,0 +1,10 @@
+{
+    "id": "test-clock/zero-sleep-completes-immediately",
+    "description": "Sleeping for zero milliseconds completes without any adjust.",
+    "capabilities": ["core", "test-clock"],
+    "program": {
+        "op": "sequence",
+        "steps": [{ "op": "sleep", "millis": 0 }, { "op": "recordTime", "label": "after" }]
+    },
+    "expected": { "exit": { "kind": "success" }, "events": ["after@0"] }
+}

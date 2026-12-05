@@ -1,0 +1,32 @@
+{
+    "id": "schedule/retry-gives-up-with-the-last-error",
+    "description": "retry with recurs(n) tries n more times and then fails with the last attempt's error.",
+    "capabilities": ["core", "schedule"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            { "op": "refMake", "bind": "attempts", "value": 0 },
+            {
+                "op": "retry",
+                "body": {
+                    "op": "sequence",
+                    "steps": [
+                        { "op": "refUpdate", "ref": "attempts", "add": 1 },
+                        { "op": "recordEvent", "label": "attempt" },
+                        {
+                            "op": "if",
+                            "condition": { "ref": "attempts", "lessThan": 3 },
+                            "then": { "op": "fail", "error": "early" },
+                            "else": { "op": "fail", "error": "last" }
+                        }
+                    ]
+                },
+                "schedule": { "op": "scheduleRecurs", "times": 2 }
+            }
+        ]
+    },
+    "expected": {
+        "exit": { "kind": "failure", "reasons": [{ "kind": "fail", "error": "last" }] },
+        "events": ["attempt", "attempt", "attempt"]
+    }
+}

@@ -1,0 +1,39 @@
+{
+    "id": "concurrency/all-unbounded-runs-together",
+    "description": "all with unbounded concurrency runs every program at once and keeps values in input order.",
+    "capabilities": ["core", "concurrency", "test-clock"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            {
+                "op": "forkChild",
+                "bind": "both",
+                "body": {
+                    "op": "all",
+                    "programs": [
+                        {
+                            "op": "sequence",
+                            "steps": [
+                                { "op": "sleep", "millis": 100 },
+                                { "op": "recordTime", "label": "a" },
+                                { "op": "succeed", "value": "a" }
+                            ]
+                        },
+                        {
+                            "op": "sequence",
+                            "steps": [
+                                { "op": "sleep", "millis": 50 },
+                                { "op": "recordTime", "label": "b" },
+                                { "op": "succeed", "value": "b" }
+                            ]
+                        }
+                    ],
+                    "concurrency": "unbounded"
+                }
+            },
+            { "op": "testClockAdjust", "millis": 100 },
+            { "op": "join", "fiber": "both" }
+        ]
+    },
+    "expected": { "exit": { "kind": "success", "value": ["a", "b"] }, "events": ["b@50", "a@100"] }
+}

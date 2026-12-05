@@ -1,0 +1,23 @@
+{
+    "id": "interruption/detached-fiber-outlives-its-parent",
+    "description": "A fiber forked with forkDetach keeps running after its parent completes.",
+    "capabilities": ["core", "interruption"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            { "op": "deferredMake", "bind": "gate" },
+            {
+                "op": "forkChild",
+                "bind": "parent",
+                "body": {
+                    "op": "forkDetach",
+                    "body": { "op": "deferredAwait", "deferred": "gate" }
+                }
+            },
+            { "op": "join", "bind": "detached", "fiber": "parent" },
+            { "op": "deferredSucceed", "deferred": "gate", "value": "released" },
+            { "op": "join", "fiber": "detached" }
+        ]
+    },
+    "expected": { "exit": { "kind": "success", "value": "released" }, "events": [] }
+}

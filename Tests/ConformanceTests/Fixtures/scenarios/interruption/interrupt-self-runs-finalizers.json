@@ -1,0 +1,21 @@
+{
+    "id": "interruption/interrupt-self-runs-finalizers",
+    "description": "interruptSelf stops the program at that point and still runs its finalizers.",
+    "capabilities": ["core", "interruption"],
+    "program": {
+        "op": "ensuring",
+        "body": {
+            "op": "sequence",
+            "steps": [
+                { "op": "recordEvent", "label": "before" },
+                { "op": "interruptSelf" },
+                { "op": "recordEvent", "label": "after" }
+            ]
+        },
+        "finalizer": { "op": "recordEvent", "label": "finalizer" }
+    },
+    "expected": {
+        "exit": { "kind": "failure", "reasons": [{ "kind": "interrupt" }] },
+        "events": ["before", "finalizer"]
+    }
+}

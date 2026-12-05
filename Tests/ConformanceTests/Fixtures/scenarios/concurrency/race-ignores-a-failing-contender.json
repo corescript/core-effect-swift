@@ -1,0 +1,28 @@
+{
+    "id": "concurrency/race-ignores-a-failing-contender",
+    "description": "A contender that fails does not win the race while the other can still succeed.",
+    "capabilities": ["core", "concurrency", "test-clock"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            {
+                "op": "forkChild",
+                "bind": "racing",
+                "body": {
+                    "op": "race",
+                    "left": { "op": "fail", "error": "fast failure" },
+                    "right": {
+                        "op": "sequence",
+                        "steps": [
+                            { "op": "sleep", "millis": 100 },
+                            { "op": "succeed", "value": "slow success" }
+                        ]
+                    }
+                }
+            },
+            { "op": "testClockAdjust", "millis": 100 },
+            { "op": "join", "fiber": "racing" }
+        ]
+    },
+    "expected": { "exit": { "kind": "success", "value": "slow success" }, "events": [] }
+}

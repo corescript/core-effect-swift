@@ -1,0 +1,14 @@
+{
+    "id": "schedule/repeat-recurs-runs-once-plus-n",
+    "description": "repeat with recurs(n) runs the program once and then n more times, and succeeds with the schedule's output.",
+    "capabilities": ["core", "schedule"],
+    "program": {
+        "op": "repeat",
+        "body": { "op": "recordEvent", "label": "tick" },
+        "schedule": { "op": "scheduleRecurs", "times": 3 }
+    },
+    "expected": {
+        "exit": { "kind": "success", "value": 3 },
+        "events": ["tick", "tick", "tick", "tick"]
+    }
+}

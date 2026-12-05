@@ -1,0 +1,14 @@
+{
+    "id": "core/sequence-binds-earlier-results",
+    "description": "A step's bind names its result for every later step; the sequence's value is its last step's.",
+    "capabilities": ["core"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            { "op": "syncRecord", "bind": "first", "label": "first", "value": 1 },
+            { "op": "syncRecord", "bind": "second", "label": "second", "value": 2 },
+            { "op": "var", "name": "first" }
+        ]
+    },
+    "expected": { "exit": { "kind": "success", "value": 1 }, "events": ["first", "second"] }
+}

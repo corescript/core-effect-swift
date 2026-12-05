@@ -1,0 +1,41 @@
+{
+    "id": "cause/map-error-changes-failures-only",
+    "description": "mapError transforms a typed failure and leaves a defect untouched.",
+    "capabilities": ["core"],
+    "program": {
+        "op": "all",
+        "programs": [
+            {
+                "op": "exit",
+                "body": {
+                    "op": "mapError",
+                    "body": { "op": "fail", "error": "boom" },
+                    "tag": "Wrapped"
+                }
+            },
+            {
+                "op": "exit",
+                "body": {
+                    "op": "mapError",
+                    "body": { "op": "die", "defect": "bug" },
+                    "tag": "Wrapped"
+                }
+            }
+        ]
+    },
+    "expected": {
+        "exit": {
+            "kind": "success",
+            "value": [
+                {
+                    "kind": "failure",
+                    "reasons": [
+                        { "kind": "fail", "error": { "_tag": "Wrapped", "error": "boom" } }
+                    ]
+                },
+                { "kind": "failure", "reasons": [{ "kind": "die", "defect": "bug" }] }
+            ]
+        },
+        "events": []
+    }
+}

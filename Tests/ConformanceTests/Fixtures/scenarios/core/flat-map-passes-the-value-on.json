@@ -1,0 +1,18 @@
+{
+    "id": "core/flat-map-passes-the-value-on",
+    "description": "flatMap runs its continuation with the body's value, after the body.",
+    "capabilities": ["core"],
+    "program": {
+        "op": "flatMap",
+        "body": { "op": "syncRecord", "label": "produce", "value": { "n": 21 } },
+        "as": "x",
+        "then": {
+            "op": "sequence",
+            "steps": [{ "op": "recordEvent", "label": "consume" }, { "op": "var", "name": "x" }]
+        }
+    },
+    "expected": {
+        "exit": { "kind": "success", "value": { "n": 21 } },
+        "events": ["produce", "consume"]
+    }
+}

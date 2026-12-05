@@ -1,0 +1,31 @@
+{
+    "id": "schedule/repeat-stops-at-the-first-failure",
+    "description": "repeat stops as soon as the program fails and fails with that error.",
+    "capabilities": ["core", "schedule"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            { "op": "refMake", "bind": "runs", "value": 0 },
+            {
+                "op": "repeat",
+                "body": {
+                    "op": "sequence",
+                    "steps": [
+                        { "op": "refUpdate", "ref": "runs", "add": 1 },
+                        {
+                            "op": "if",
+                            "condition": { "ref": "runs", "lessThan": 3 },
+                            "then": { "op": "recordEvent", "label": "ran" },
+                            "else": { "op": "fail", "error": "stopped" }
+                        }
+                    ]
+                },
+                "schedule": { "op": "scheduleRecurs", "times": 10 }
+            }
+        ]
+    },
+    "expected": {
+        "exit": { "kind": "failure", "reasons": [{ "kind": "fail", "error": "stopped" }] },
+        "events": ["ran", "ran"]
+    }
+}
