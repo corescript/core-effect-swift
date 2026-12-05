@@ -51,7 +51,10 @@ extension BlockLowering {
             )
         }
         var subject = render(subjectNode.node, context)
-        if arms.contains(where: hasYieldingGuard), !subject.allSatisfy(isNameCharacter) {
+        if arms.contains(where: hasYieldingGuard) {
+            // Every `switch` the split makes matches this constant, so the subject is evaluated
+            // once, as in Swift, even when it is a name: a computed property or a global with a
+            // getter could answer differently each time it is read.
             let name = makeJoinName("__subject")
             prefix += "let \(name) = \(subject)\n"
             subject = name
@@ -59,10 +62,4 @@ extension BlockLowering {
         let code = lowerArms(arms, subject: subject, caseContext)
         return emitBinds(subjectNode.yields, body: prefix + code, context)
     }
-}
-
-/// Whether `character` can be part of a name, so a subject made of them is evaluated once
-/// however many `switch` statements match it.
-private func isNameCharacter(_ character: Character) -> Bool {
-    character.isLetter || character.isNumber || character == "_"
 }

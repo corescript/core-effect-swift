@@ -321,7 +321,7 @@ struct ConditionalLoweringTests {
                         let __cases_2 = __scope.join {
                             switch __subject_0 {
                             case .b:
-                                fatalError()
+                                fatalError("pattern '~=' answered differently when re-evaluated after a #yield guard")
                             case .a:
                                 return __scope.succeed(3)
                             case .c:
@@ -330,7 +330,7 @@ struct ConditionalLoweringTests {
                         }
                         switch __subject_0 {
                         case .b:
-                            fatalError()
+                            fatalError("pattern '~=' answered differently when re-evaluated after a #yield guard")
                         case .a(var n) where true:
                             let __effect_0 = __scope.lift(__resolveYield(check(n + 1)), { $0 })
                             return __scope.bind(__effect_0) { __yield_0 in
@@ -355,6 +355,51 @@ struct ConditionalLoweringTests {
                                 return __cases_1()
                             }
                             return __scope.succeed(n)
+                        }
+                    default:
+                        return __cases_1()
+                    }
+                }
+                """#
+        )
+    }
+
+    @Test("A split switch reads its subject once, even a name, and traps if a pattern changes")
+    func splitSwitchSubject() {
+        assertExpansion(
+            #"""
+            let program = #effect {
+                switch level {
+                case limit:
+                    return "at limit"
+                case let n where #yield(isHigh(n)):
+                    return "high"
+                default:
+                    return "low"
+                }
+            }
+            """#,
+            expandsTo: #"""
+                let program = Effect.__gen(name: nil, fileID: "Shop/Cart.swift", line: 1) { __scope in
+                    let __subject_0 = level
+                    let __cases_1 = __scope.join {
+                        switch __subject_0 {
+                        case limit:
+                            fatalError("pattern '~=' answered differently when re-evaluated after a #yield guard")
+                        default:
+                            return __scope.succeed("low")
+                        }
+                    }
+                    switch __subject_0 {
+                    case limit:
+                        return __scope.succeed("at limit")
+                    case let n where true:
+                        let __effect_0 = __scope.lift(__resolveYield(isHigh(n)), { $0 })
+                        return __scope.bind(__effect_0) { __yield_0 in
+                            guard __yield_0 else {
+                                return __cases_1()
+                            }
+                            return __scope.succeed("high")
                         }
                     default:
                         return __cases_1()

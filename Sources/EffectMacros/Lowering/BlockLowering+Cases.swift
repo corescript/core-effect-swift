@@ -23,8 +23,13 @@ struct MatchArm {
 /// match, or the guard is `false`, a second `switch` over the same subject matches the rest of
 /// the cases, each in turn. Every pattern is tried in order, and a guard runs only when its
 /// pattern matched, as in Swift.
+///
+/// The second `switch` repeats the earlier cases' unguarded patterns, so it is exhaustive when
+/// the original is. They cannot match there, unless an expression pattern's `~=` answers
+/// differently the second time it is asked; that case stops the program with a message saying
+/// so.
 extension BlockLowering {
-    /// A `switch` over `subject`, a name, with `arms` as its cases.
+    /// A `switch` over `subject`, a constant, with `arms` as its cases.
     func lowerArms(_ arms: [MatchArm], subject: String, _ context: LoweringContext) -> String {
         guard let index = arms.firstIndex(where: hasYieldingGuard) else {
             let cases = arms.map { "\($0.label)\n\(lowerArmBody($0, context))" }
@@ -87,7 +92,12 @@ extension BlockLowering {
         return MatchArm(
             label: "case \(rendered.joined(separator: ", ")):",
             items: items,
-            body: .code("\(use)fatalError()")
+            body: .code("\(use)fatalError(\"\(patternAnsweredDifferently)\")")
         )
     }
 }
+
+/// The message of the case a split `switch` traps in when an expression pattern that did not
+/// match its subject matches it when asked again.
+let patternAnsweredDifferently =
+    "pattern '~=' answered differently when re-evaluated after a #yield guard"

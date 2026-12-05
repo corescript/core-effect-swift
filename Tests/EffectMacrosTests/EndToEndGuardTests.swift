@@ -1,4 +1,5 @@
 import Effect
+import Synchronization
 import Testing
 
 /// `#yield` in the `where` clause of a `switch` case or a `catch` clause, compared with the same
@@ -53,6 +54,15 @@ struct EndToEndGuardTests {
         #expect(result == plainCatchGuard(thrown, flag, plainLog))
         #expect(log.entries == plainLog.entries)
     }
+
+    @Test("A switch split by a #yield guard reads a bare-name subject once, as plain Swift does")
+    func subjectReadOnce() async throws {
+        let source = CountingSource()
+        let result = try await Effect.run(source.classify())
+        let plainSource = CountingSource()
+        #expect(result == plainSource.plainClassify())
+        #expect(source.reads == plainSource.reads)
+    }
 }
 
 enum GuardKind: Sendable, CustomTestStringConvertible {
@@ -104,5 +114,48 @@ private func plainCatchGuard(_ thrown: GuardError, _ flag: Bool, _ log: EventLog
         return 10
     } catch {
         return 0
+    }
+}
+
+/// A source whose computed `value` is the number of times it has been read.
+private final class CountingSource: Sendable {
+    private let count = Mutex(0)
+
+    var value: Int {
+        count.withLock { count in
+            count += 1
+            return count
+        }
+    }
+
+    var reads: Int {
+        count.withLock { $0 }
+    }
+
+    @EffectFn
+    func classify() -> Effect<Int, Never, NoRequirements> {
+        switch value {
+        case let read where #yield(Effect.succeed(read < 0)):
+            return -read
+        case 1:
+            return 10
+        case 2:
+            return 20
+        default:
+            return 0
+        }
+    }
+
+    func plainClassify() -> Int {
+        switch value {
+        case let read where read < 0:
+            return -read
+        case 1:
+            return 10
+        case 2:
+            return 20
+        default:
+            return 0
+        }
     }
 }
