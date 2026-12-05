@@ -32,9 +32,25 @@ extension QueueState {
     }
 
     private mutating func afterTake() {
+        shrinkReservations()
         admitOffers()
         serveTakers()
         settle()
+    }
+
+    /// Lowers what woken takers expect to the items left, once an operation that does not wait
+    /// took some of them, so neither the room nor the next wake-up counts items that are gone.
+    mutating func shrinkReservations() {
+        var excess = reservedCount - items.count
+        for (id, reservation) in reservations where excess > 0 {
+            let cut = Swift.min(reservation.count, excess)
+            reservations[id] = Reservation(
+                count: reservation.count - cut,
+                request: reservation.request
+            )
+            reservedCount -= cut
+            excess -= cut
+        }
     }
 
     /// Wakes waiting peekers with the oldest item, and as many waiting takers, oldest first, as

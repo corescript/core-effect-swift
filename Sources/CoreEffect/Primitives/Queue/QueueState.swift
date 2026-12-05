@@ -111,7 +111,10 @@ struct QueueState {
         guard isOpen else { return (offered, []) }
         if capacity == .max || strategy == .sliding {
             items.append(contentsOf: offered)
-            if strategy == .sliding { _ = items.removeFirst(Swift.max(0, -room)) }
+            if strategy == .sliding {
+                _ = items.removeFirst(Swift.max(0, -room))
+                shrinkReservations()
+            }
             serveTakers()
             return ([], [])
         }

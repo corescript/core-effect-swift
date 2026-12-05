@@ -201,7 +201,26 @@ struct PubSubState {
     /// again, as in Effect.
     mutating func take(_ subscriber: Int, max: Int) -> [Box] {
         defer { settle() }
-        return read(subscriber, max: max)
+        let taken = read(subscriber, max: max)
+        shrinkReservations(of: subscriber)
+        return taken
+    }
+
+    /// Lowers what the woken takers of `subscriber` expect to its unread messages, once an
+    /// operation that does not wait read some of them, so the next wake-up counts only messages
+    /// that are left.
+    private mutating func shrinkReservations(of subscriber: Int) {
+        guard var excess = unreserved(subscriber).map({ -$0 }), excess > 0 else { return }
+        for (id, reservation) in reservations
+        where excess > 0 && reservation.request.subscriber == subscriber {
+            let cut = Swift.min(reservation.count, excess)
+            reservations[id] = Reservation(
+                count: reservation.count - cut,
+                request: reservation.request
+            )
+            subscribers[subscriber]?.reserved -= cut
+            excess -= cut
+        }
     }
 
     private mutating func read(_ subscriber: Int, max: Int) -> [Box] {
