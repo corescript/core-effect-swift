@@ -3,9 +3,11 @@
 ///
 /// Messages are numbered in publish order. Each subscriber reads from its own position, and a
 /// message stays buffered, counted against the capacity, until every subscriber that was
-/// subscribed when it was published has read it. Messages a waiting taker is woken for stay
-/// unread, `reserved` for it until it reads them in the step it resumes in; a taker interrupted
-/// before then gives up its reservation, so the messages stay in order for its subscriber.
+/// subscribed when it was published has read it. Waking a waiting taker counts the messages it
+/// was woken for as `reserved`, only so that later arrivals wake other takers: every operation
+/// that does not wait still reads them. The woken taker reads in the step it resumes in, as a
+/// woken taker retries in Effect, and waits again if too few are left; a taker interrupted first
+/// leaves them to the next one.
 struct PubSubState {
     struct Entry {
         let value: Box
@@ -27,9 +29,16 @@ struct PubSubState {
     }
 
     struct Reservation {
-        let subscriber: Int
         let count: Int
-        let batch: Bool
+        let request: TakeRequest
+    }
+
+    /// What a woken taker does as it resumes.
+    enum Resumption: Sendable {
+        /// End the take with this effect: the messages, or an interruption.
+        case finish(Effect)
+        /// Too few messages are left, as an operation that does not wait read some: wait again.
+        case wait(TakeRequest)
     }
 
     enum Published {
@@ -175,18 +184,24 @@ struct PubSubState {
 
     // MARK: Reading
 
-    /// The number of messages `subscriber` has left to take, those reserved for its woken takers
-    /// excluded, or `nil` when it is not subscribed.
+    /// The number of unread messages `subscriber` has left, or `nil` when it is not subscribed.
     func remaining(_ subscriber: Int) -> Int? {
         guard let state = subscribers[subscriber] else { return nil }
-        return tail - Swift.max(state.next, head) - state.reserved
+        return tail - Swift.max(state.next, head)
     }
 
-    /// Reads up to `max` unreserved messages for `subscriber`, oldest first, and settles the
-    /// buffer.
+    /// The unread messages of `subscriber` that no woken taker counts on.
+    private func unreserved(_ subscriber: Int) -> Int? {
+        remaining(subscriber).map { $0 - (subscribers[subscriber]?.reserved ?? 0) }
+    }
+
+    /// Reads up to `max` messages for `subscriber`, oldest first, and settles the buffer.
+    ///
+    /// It sees every unread message: a woken taker that finds too few left when it resumes waits
+    /// again, as in Effect.
     mutating func take(_ subscriber: Int, max: Int) -> [Box] {
         defer { settle() }
-        return read(subscriber, max: Swift.min(max, remaining(subscriber) ?? 0))
+        return read(subscriber, max: max)
     }
 
     private mutating func read(_ subscriber: Int, max: Int) -> [Box] {
@@ -213,8 +228,8 @@ struct PubSubState {
         }
     }
 
-    /// Wakes every waiting taker whose subscriber has enough unreserved messages, oldest first,
-    /// reserving those messages for it; returns whether it woke any.
+    /// Wakes every waiting taker whose subscriber has enough messages no woken taker counts on,
+    /// oldest first, counting those messages for it; returns whether it woke any.
     private mutating func serveTakers() -> Bool {
         var served = false
         var index = 0
@@ -222,37 +237,40 @@ struct PubSubState {
             let taker = takers.waiters[index]
             let subscriber = taker.request.subscriber
             let need = Swift.min(taker.request.min, capacity)
-            guard let remaining = remaining(subscriber), remaining >= need else {
+            guard let available = unreserved(subscriber), available >= need else {
                 index += 1
                 continue
             }
             takers.waiters.remove(at: index)
-            let count = Swift.min(taker.request.max, remaining)
+            let count = Swift.min(taker.request.max, available)
             subscribers[subscriber]?.reserved += count
-            reservations[taker.id] = Reservation(
-                subscriber: subscriber,
-                count: count,
-                batch: taker.request.batch
-            )
+            reservations[taker.id] = Reservation(count: count, request: taker.request)
             wakeups.grant(taker.resume, id: taker.id)
             served = true
         }
         return served
     }
 
-    /// Reads the messages reserved for a woken taker; interrupts the taker when its subscription
-    /// has ended meanwhile.
-    mutating func consume(_ id: Int) -> Effect {
+    /// Reads the messages a woken taker was woken for, leaving those other woken takers count
+    /// on; interrupts the taker when its subscription has ended meanwhile.
+    mutating func consume(_ id: Int) -> Resumption {
         guard let reservation = reservations.removeValue(forKey: id) else {
-            preconditionFailure("a subscription taker read messages it had not reserved")
+            preconditionFailure("a subscription taker resumed without being woken")
         }
-        guard subscribers[reservation.subscriber] != nil else { return .interrupt }
-        subscribers[reservation.subscriber]?.reserved -= reservation.count
-        let taken = take(reservation.subscriber, max: reservation.count)
-        return .succeed(reservation.batch ? taken.map(\.value) : taken[0].value)
+        let request = reservation.request
+        let subscriber = request.subscriber
+        guard subscribers[subscriber] != nil else { return .finish(.interrupt) }
+        subscribers[subscriber]?.reserved -= reservation.count
+        let share = Swift.max(reservation.count, unreserved(subscriber) ?? 0)
+        let count = Swift.min(request.max, share, remaining(subscriber) ?? 0)
+        guard count > 0, count >= Swift.min(request.min, capacity) else {
+            return .wait(request)
+        }
+        let taken = take(subscriber, max: count)
+        return .finish(.succeed(request.batch ? taken.map(\.value) : taken[0].value))
     }
 
-    /// Withdraws a taker; messages reserved for it go to its subscriber's next taker.
+    /// Withdraws a taker; a woken one leaves the messages it was woken for to the next taker.
     mutating func cancelTaker(_ id: Int, subscriber: Int) {
         guard takers.remove(id) == nil, let reservation = reservations.removeValue(forKey: id)
         else { return }

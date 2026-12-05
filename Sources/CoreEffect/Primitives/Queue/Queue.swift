@@ -11,9 +11,10 @@ import Synchronization
 /// Waiting is interruptible and fair: waiting offers are served oldest first, and when items
 /// arrive the oldest waiting takers are woken. Items leave the queue in the order they entered
 /// it; woken takers take them as they resume, so which of them gets which item is not fixed. An
-/// interrupted offer that still waited for room does not enqueue its item, and items stay in the
-/// queue, in order, until a woken taker takes them, so a taker interrupted first leaves them to
-/// the next one.
+/// interrupted offer that still waited for room does not enqueue its item. Waking a taker sets no
+/// item aside: items stay in the queue, in order, until a taker takes them, so ``poll`` and
+/// ``clear`` see them all, a taker interrupted first leaves them to the next one, and a woken
+/// taker that finds too few left waits again, as in Effect.
 public final class Queue: Sendable {
     /// What a bounded queue does with an item offered while it is full.
     public enum Strategy: Sendable, Equatable {
@@ -72,7 +73,15 @@ public final class Queue: Sendable {
             let result = change(&state)
             return (result, state.wakeups.take())
         }
-        wakeups.run { id in .claim { self.update { $0.consume(id) } } }
+        wakeups.run { id in
+            .claim {
+                switch self.update({ $0.consume(id) }) {
+                case .finish(let effect): effect
+                case .wait(let request):
+                    self.waitToTake(min: request.min, max: request.max, batch: request.batch)
+                }
+            }
+        }
         return result
     }
 

@@ -32,7 +32,7 @@ extension Queue {
         return waitToTake(min: min, max: max, batch: true)
     }
 
-    private func waitToTake(min: Int, max: Int, batch: Bool) -> Effect {
+    func waitToTake(min: Int, max: Int, batch: Bool) -> Effect {
         .admission(
             { resume in
                 self.update { state in

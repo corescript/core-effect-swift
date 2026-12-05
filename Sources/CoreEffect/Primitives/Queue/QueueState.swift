@@ -1,11 +1,11 @@
 /// A queue's state machine, free of waiting: every operation runs under the queue's lock and
 /// leaves the resumptions it decides in `wakeups`.
 ///
-/// Items a waiting taker is woken for stay in the buffer, still counted against the capacity,
-/// with that many `reserved` for it until it takes them from the front in the step it resumes
-/// in, as a woken taker retries its take in Effect. A taker interrupted before then gives up its
-/// reservation, so the items stay in order for the next taker; a shutdown meanwhile discards them
-/// and fails the taker.
+/// Waking a waiting taker counts the items it was woken for as `reserved`, only so that later
+/// arrivals wake other takers: the items stay in the buffer, and every operation that does not
+/// wait still sees them. The woken taker takes from the front in the step it resumes in, as a
+/// woken taker retries its take in Effect, and waits again if too few are left; a taker
+/// interrupted first leaves them to the next one, and a shutdown meanwhile fails it.
 struct QueueState {
     enum Status {
         case open
@@ -30,7 +30,7 @@ struct QueueState {
 
     struct Reservation {
         let count: Int
-        let batch: Bool
+        let request: TakeRequest
     }
 
     enum Offered {

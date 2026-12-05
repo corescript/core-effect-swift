@@ -63,7 +63,7 @@ extension PubSub {
             }
         }
 
-        private func waitToTake(min: Int, max: Int, batch: Bool) -> Effect {
+        func waitToTake(min: Int, max: Int, batch: Bool) -> Effect {
             .admission(
                 { resume in
                     self.pubsub.update { state in

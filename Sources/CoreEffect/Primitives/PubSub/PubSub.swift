@@ -53,7 +53,16 @@ public final class PubSub: Sendable {
             let result = change(&state)
             return (result, state.wakeups.take())
         }
-        wakeups.run { id in .claim { self.update { $0.consume(id) } } }
+        wakeups.run { id in
+            .claim {
+                switch self.update({ $0.consume(id) }) {
+                case .finish(let effect): effect
+                case .wait(let request):
+                    Subscription(pubsub: self, id: request.subscriber)
+                        .waitToTake(min: request.min, max: request.max, batch: request.batch)
+                }
+            }
+        }
         return result
     }
 
