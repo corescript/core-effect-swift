@@ -54,6 +54,17 @@ struct ManagedRuntimeDisposalTests {
         #expect(exit.isFailure)
     }
 
+    @Test("a layer build that disposes the runtime during a first synchronous run lets both end")
+    func syncBuildThatDisposesEnds() async {
+        let reference = RuntimeReference()
+        let runtime = ManagedRuntime(layer: .discarding(reference.disposeEffect.andThen(.never)))
+        reference.set(runtime)
+        let exit = runtime.runSyncExit(.void)
+        #expect(exit.isFailure)
+        await runtime.dispose()
+        #expect(runtime.runSyncExit(.void).cause?.firstDefect is RuntimeDisposedDefect)
+    }
+
     @Test("detached-fiber disposal still interrupts and awaits its former request")
     func detachedDisposalAwaitsTheRequest() async throws {
         let log = Log()
