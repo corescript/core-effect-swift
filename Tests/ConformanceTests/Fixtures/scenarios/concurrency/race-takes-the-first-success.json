@@ -1,0 +1,39 @@
+{
+    "id": "concurrency/race-takes-the-first-success",
+    "description": "race succeeds with the first contender to succeed and interrupts the other.",
+    "capabilities": ["core", "concurrency", "test-clock", "interruption"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            {
+                "op": "forkChild",
+                "bind": "racing",
+                "body": {
+                    "op": "race",
+                    "left": {
+                        "op": "ensuring",
+                        "body": {
+                            "op": "sequence",
+                            "steps": [
+                                { "op": "sleep", "millis": 200 },
+                                { "op": "recordEvent", "label": "slow:done" },
+                                { "op": "succeed", "value": "slow" }
+                            ]
+                        },
+                        "finalizer": { "op": "recordEvent", "label": "slow:finalized" }
+                    },
+                    "right": {
+                        "op": "sequence",
+                        "steps": [
+                            { "op": "sleep", "millis": 100 },
+                            { "op": "succeed", "value": "fast" }
+                        ]
+                    }
+                }
+            },
+            { "op": "testClockAdjust", "millis": 200 },
+            { "op": "join", "fiber": "racing" }
+        ]
+    },
+    "expected": { "exit": { "kind": "success", "value": "fast" }, "events": ["slow:finalized"] }
+}

@@ -1,0 +1,34 @@
+{
+    "id": "concurrency/ref-updates-are-atomic",
+    "description": "Updates to one ref from concurrent fibers are never lost.",
+    "capabilities": ["core", "concurrency"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            { "op": "refMake", "bind": "counter", "value": 0 },
+            {
+                "op": "all",
+                "programs": [
+                    {
+                        "op": "loop",
+                        "times": 1000,
+                        "body": { "op": "refUpdate", "ref": "counter", "add": 1 }
+                    },
+                    {
+                        "op": "loop",
+                        "times": 1000,
+                        "body": { "op": "refUpdate", "ref": "counter", "add": 1 }
+                    },
+                    {
+                        "op": "loop",
+                        "times": 1000,
+                        "body": { "op": "refUpdate", "ref": "counter", "add": 1 }
+                    }
+                ],
+                "concurrency": "unbounded"
+            },
+            { "op": "refGet", "ref": "counter" }
+        ]
+    },
+    "expected": { "exit": { "kind": "success", "value": 3000 }, "events": [] }
+}

@@ -1,0 +1,23 @@
+{
+    "id": "core/join-propagates-the-child-failure",
+    "description": "Joining a fiber that failed fails the joiner with the same error.",
+    "capabilities": ["core"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            {
+                "op": "forkChild",
+                "bind": "child",
+                "body": { "op": "fail", "error": { "_tag": "Boom", "code": 7 } }
+            },
+            { "op": "join", "fiber": "child" }
+        ]
+    },
+    "expected": {
+        "exit": {
+            "kind": "failure",
+            "reasons": [{ "kind": "fail", "error": { "_tag": "Boom", "code": 7 } }]
+        },
+        "events": []
+    }
+}

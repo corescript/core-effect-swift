@@ -1,0 +1,27 @@
+{
+    "id": "concurrency/deferred-wakes-every-waiter",
+    "description": "Completing a deferred resumes every fiber awaiting it with the same value.",
+    "capabilities": ["core"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            { "op": "deferredMake", "bind": "signal" },
+            {
+                "op": "forkChild",
+                "bind": "x",
+                "body": { "op": "deferredAwait", "deferred": "signal" }
+            },
+            {
+                "op": "forkChild",
+                "bind": "y",
+                "body": { "op": "deferredAwait", "deferred": "signal" }
+            },
+            { "op": "deferredSucceed", "deferred": "signal", "value": "go" },
+            {
+                "op": "all",
+                "programs": [{ "op": "join", "fiber": "x" }, { "op": "join", "fiber": "y" }]
+            }
+        ]
+    },
+    "expected": { "exit": { "kind": "success", "value": ["go", "go"] }, "events": [] }
+}

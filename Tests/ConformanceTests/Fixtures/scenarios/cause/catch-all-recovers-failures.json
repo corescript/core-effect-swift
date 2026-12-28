@@ -1,0 +1,18 @@
+{
+    "id": "cause/catch-all-recovers-failures",
+    "description": "catchAll handles a typed failure with the error it failed with.",
+    "capabilities": ["core"],
+    "program": {
+        "op": "catchAll",
+        "body": { "op": "fail", "error": "boom" },
+        "as": "error",
+        "handler": {
+            "op": "sequence",
+            "steps": [
+                { "op": "recordEvent", "label": "handled" },
+                { "op": "var", "name": "error" }
+            ]
+        }
+    },
+    "expected": { "exit": { "kind": "success", "value": "boom" }, "events": ["handled"] }
+}

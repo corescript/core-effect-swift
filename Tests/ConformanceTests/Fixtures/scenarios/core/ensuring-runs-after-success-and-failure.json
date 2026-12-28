@@ -1,0 +1,36 @@
+{
+    "id": "core/ensuring-runs-after-success-and-failure",
+    "description": "ensuring runs its finalizer after the body whether the body succeeds or fails, and keeps the body's outcome.",
+    "capabilities": ["core"],
+    "program": {
+        "op": "all",
+        "programs": [
+            {
+                "op": "exit",
+                "body": {
+                    "op": "ensuring",
+                    "body": { "op": "succeed", "value": "ok" },
+                    "finalizer": { "op": "recordEvent", "label": "finalizer:success" }
+                }
+            },
+            {
+                "op": "exit",
+                "body": {
+                    "op": "ensuring",
+                    "body": { "op": "fail", "error": "boom" },
+                    "finalizer": { "op": "recordEvent", "label": "finalizer:failure" }
+                }
+            }
+        ]
+    },
+    "expected": {
+        "exit": {
+            "kind": "success",
+            "value": [
+                { "kind": "success", "value": "ok" },
+                { "kind": "failure", "reasons": [{ "kind": "fail", "error": "boom" }] }
+            ]
+        },
+        "events": ["finalizer:success", "finalizer:failure"]
+    }
+}

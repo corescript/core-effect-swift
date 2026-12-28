@@ -1,0 +1,27 @@
+{
+    "id": "context-layer/innermost-provision-wins",
+    "description": "A nested provideService shadows the outer value only within its own body.",
+    "capabilities": ["core", "context"],
+    "program": {
+        "op": "provideService",
+        "service": "Config",
+        "value": "outer",
+        "body": {
+            "op": "all",
+            "programs": [
+                { "op": "serviceGet", "service": "Config" },
+                {
+                    "op": "provideService",
+                    "service": "Config",
+                    "value": "inner",
+                    "body": { "op": "serviceGet", "service": "Config" }
+                },
+                { "op": "serviceGet", "service": "Config" }
+            ]
+        }
+    },
+    "expected": {
+        "exit": { "kind": "success", "value": ["outer", "inner", "outer"] },
+        "events": []
+    }
+}

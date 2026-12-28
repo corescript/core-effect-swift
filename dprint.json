@@ -19,7 +19,8 @@
         ".beads/**",
         "**/Package.resolved",
         "mise.lock",
-        "CHANGELOG.md"
+        "CHANGELOG.md",
+        "Tests/ConformanceTests/Fixtures/**"
     ],
     "plugins": [
         "https://plugins.dprint.dev/markdown-0.29.0.wasm",

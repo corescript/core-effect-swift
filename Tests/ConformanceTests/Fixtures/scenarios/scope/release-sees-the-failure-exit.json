@@ -1,0 +1,35 @@
+{
+    "id": "scope/release-sees-the-failure-exit",
+    "description": "A release receives the exit the scope closed with: here the body's failure.",
+    "capabilities": ["core", "scope"],
+    "program": {
+        "op": "scoped",
+        "body": {
+            "op": "sequence",
+            "steps": [
+                {
+                    "op": "acquireRelease",
+                    "acquire": { "op": "recordEvent", "label": "acquire" },
+                    "release": {
+                        "op": "if",
+                        "condition": {
+                            "var": "exit",
+                            "equals": {
+                                "kind": "failure",
+                                "reasons": [{ "kind": "fail", "error": "boom" }]
+                            }
+                        },
+                        "then": { "op": "recordEvent", "label": "release:failed" },
+                        "else": { "op": "recordEvent", "label": "release:other" }
+                    },
+                    "as": "exit"
+                },
+                { "op": "fail", "error": "boom" }
+            ]
+        }
+    },
+    "expected": {
+        "exit": { "kind": "failure", "reasons": [{ "kind": "fail", "error": "boom" }] },
+        "events": ["acquire", "release:failed"]
+    }
+}

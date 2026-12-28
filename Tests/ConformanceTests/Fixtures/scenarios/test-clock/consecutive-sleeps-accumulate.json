@@ -1,0 +1,26 @@
+{
+    "id": "test-clock/consecutive-sleeps-accumulate",
+    "description": "A sleep started by a fiber woken during an adjust is also woken when it falls within the adjust.",
+    "capabilities": ["core", "test-clock"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            {
+                "op": "forkChild",
+                "bind": "sleeper",
+                "body": {
+                    "op": "sequence",
+                    "steps": [
+                        { "op": "sleep", "millis": 100 },
+                        { "op": "recordTime", "label": "first" },
+                        { "op": "sleep", "millis": 100 },
+                        { "op": "recordTime", "label": "second" }
+                    ]
+                }
+            },
+            { "op": "testClockAdjust", "millis": 200 },
+            { "op": "join", "fiber": "sleeper" }
+        ]
+    },
+    "expected": { "exit": { "kind": "success" }, "events": ["first@100", "second@200"] }
+}

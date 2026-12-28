@@ -1,0 +1,17 @@
+{
+    "id": "core/failure-short-circuits-the-rest",
+    "description": "A failing step skips every later step and fails the whole sequence.",
+    "capabilities": ["core"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            { "op": "recordEvent", "label": "before" },
+            { "op": "fail", "error": "boom" },
+            { "op": "recordEvent", "label": "after" }
+        ]
+    },
+    "expected": {
+        "exit": { "kind": "failure", "reasons": [{ "kind": "fail", "error": "boom" }] },
+        "events": ["before"]
+    }
+}

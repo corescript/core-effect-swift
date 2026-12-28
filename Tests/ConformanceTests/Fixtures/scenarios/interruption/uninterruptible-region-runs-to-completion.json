@@ -1,0 +1,48 @@
+{
+    "id": "interruption/uninterruptible-region-runs-to-completion",
+    "description": "An interruption requested during an uninterruptible region takes effect when the region ends.",
+    "capabilities": ["core", "interruption", "test-clock"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            { "op": "deferredMake", "bind": "started" },
+            {
+                "op": "forkChild",
+                "bind": "child",
+                "body": {
+                    "op": "sequence",
+                    "steps": [
+                        {
+                            "op": "uninterruptible",
+                            "body": {
+                                "op": "sequence",
+                                "steps": [
+                                    {
+                                        "op": "deferredSucceed",
+                                        "deferred": "started",
+                                        "value": null
+                                    },
+                                    { "op": "sleep", "millis": 1000 },
+                                    { "op": "recordEvent", "label": "region:end" }
+                                ]
+                            }
+                        },
+                        { "op": "recordEvent", "label": "after-region" }
+                    ]
+                }
+            },
+            { "op": "deferredAwait", "deferred": "started" },
+            { "op": "forkChild", "body": { "op": "testClockAdjust", "millis": 1000 } },
+            { "op": "interrupt", "fiber": "child" },
+            { "op": "recordEvent", "label": "interrupt:returned" },
+            { "op": "exit", "body": { "op": "join", "fiber": "child" } }
+        ]
+    },
+    "expected": {
+        "exit": {
+            "kind": "success",
+            "value": { "kind": "failure", "reasons": [{ "kind": "interrupt" }] }
+        },
+        "events": ["region:end", "interrupt:returned"]
+    }
+}

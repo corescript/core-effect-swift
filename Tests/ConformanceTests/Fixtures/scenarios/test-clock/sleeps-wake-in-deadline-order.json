@@ -1,0 +1,48 @@
+{
+    "id": "test-clock/sleeps-wake-in-deadline-order",
+    "description": "An adjust past several deadlines wakes the sleepers in deadline order, each at its own deadline.",
+    "capabilities": ["core", "test-clock"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            {
+                "op": "forkChild",
+                "bind": "c",
+                "body": {
+                    "op": "sequence",
+                    "steps": [
+                        { "op": "sleep", "millis": 300 },
+                        { "op": "recordTime", "label": "c" }
+                    ]
+                }
+            },
+            {
+                "op": "forkChild",
+                "bind": "a",
+                "body": {
+                    "op": "sequence",
+                    "steps": [
+                        { "op": "sleep", "millis": 100 },
+                        { "op": "recordTime", "label": "a" }
+                    ]
+                }
+            },
+            {
+                "op": "forkChild",
+                "bind": "b",
+                "body": {
+                    "op": "sequence",
+                    "steps": [
+                        { "op": "sleep", "millis": 200 },
+                        { "op": "recordTime", "label": "b" }
+                    ]
+                }
+            },
+            { "op": "testClockAdjust", "millis": 300 },
+            { "op": "join", "fiber": "a" },
+            { "op": "join", "fiber": "b" },
+            { "op": "join", "fiber": "c" }
+        ]
+    },
+    "expected": { "exit": { "kind": "success" }, "events": ["a@100", "b@200", "c@300"] }
+}

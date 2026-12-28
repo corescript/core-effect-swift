@@ -1,0 +1,20 @@
+{
+    "id": "schedule/retry-does-not-retry-defects",
+    "description": "retry retries typed failures only; a defect ends the program at once.",
+    "capabilities": ["core", "schedule"],
+    "program": {
+        "op": "retry",
+        "body": {
+            "op": "sequence",
+            "steps": [
+                { "op": "recordEvent", "label": "attempt" },
+                { "op": "die", "defect": "bug" }
+            ]
+        },
+        "schedule": { "op": "scheduleRecurs", "times": 3 }
+    },
+    "expected": {
+        "exit": { "kind": "failure", "reasons": [{ "kind": "die", "defect": "bug" }] },
+        "events": ["attempt"]
+    }
+}

@@ -1,0 +1,28 @@
+{
+    "id": "context-layer/scoped-layer-releases-after-use",
+    "description": "A scoped layer's resources live until the body that uses it completes.",
+    "capabilities": ["core", "context", "layer", "scope"],
+    "program": {
+        "op": "provideLayer",
+        "layer": {
+            "op": "layerScoped",
+            "service": "Database",
+            "body": {
+                "op": "acquireRelease",
+                "acquire": { "op": "syncRecord", "label": "database:open", "value": "connection" },
+                "release": { "op": "recordEvent", "label": "database:close" }
+            }
+        },
+        "body": {
+            "op": "sequence",
+            "steps": [
+                { "op": "recordEvent", "label": "use" },
+                { "op": "serviceGet", "service": "Database" }
+            ]
+        }
+    },
+    "expected": {
+        "exit": { "kind": "success", "value": "connection" },
+        "events": ["database:open", "use", "database:close"]
+    }
+}

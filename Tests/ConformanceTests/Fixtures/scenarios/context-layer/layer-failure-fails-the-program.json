@@ -1,0 +1,21 @@
+{
+    "id": "context-layer/layer-failure-fails-the-program",
+    "description": "A layer that fails to build fails provideLayer with its error, and the body never runs.",
+    "capabilities": ["core", "context", "layer"],
+    "program": {
+        "op": "provideLayer",
+        "layer": {
+            "op": "layerScoped",
+            "service": "Database",
+            "body": { "op": "fail", "error": { "_tag": "ConnectionError" } }
+        },
+        "body": { "op": "recordEvent", "label": "body" }
+    },
+    "expected": {
+        "exit": {
+            "kind": "failure",
+            "reasons": [{ "kind": "fail", "error": { "_tag": "ConnectionError" } }]
+        },
+        "events": []
+    }
+}

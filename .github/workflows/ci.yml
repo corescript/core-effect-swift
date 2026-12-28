@@ -53,6 +53,8 @@ jobs:
             # refuses to read another user's repository unless it is marked safe.
             # `swift-verify-consumer` lists the checkout's files with Git.
             - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+            # The Swift image ships neither curl nor wget, and mise-action downloads mise with one.
+            - run: apt-get update -q && apt-get install -yq --no-install-recommends curl ca-certificates
             - uses: jdx/mise-action@v5
               with:
                   install: false

@@ -1,0 +1,22 @@
+{
+    "id": "context-layer/forked-fiber-inherits-services",
+    "description": "A forked fiber sees the services of the fiber that forked it.",
+    "capabilities": ["core", "context"],
+    "program": {
+        "op": "provideService",
+        "service": "Config",
+        "value": "parent",
+        "body": {
+            "op": "sequence",
+            "steps": [
+                {
+                    "op": "forkChild",
+                    "bind": "child",
+                    "body": { "op": "serviceGet", "service": "Config" }
+                },
+                { "op": "join", "fiber": "child" }
+            ]
+        }
+    },
+    "expected": { "exit": { "kind": "success", "value": "parent" }, "events": [] }
+}

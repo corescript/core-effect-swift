@@ -1,0 +1,59 @@
+{
+    "id": "concurrency/semaphore-serializes-permit-holders",
+    "description": "A fiber waiting for a semaphore's only permit starts when the holder releases it.",
+    "capabilities": ["core", "concurrency", "test-clock"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            { "op": "semaphoreMake", "bind": "lock", "permits": 1 },
+            {
+                "op": "forkChild",
+                "bind": "both",
+                "body": {
+                    "op": "all",
+                    "programs": [
+                        {
+                            "op": "withPermits",
+                            "semaphore": "lock",
+                            "permits": 1,
+                            "body": {
+                                "op": "sequence",
+                                "steps": [
+                                    { "op": "recordTime", "label": "a:start" },
+                                    { "op": "sleep", "millis": 100 },
+                                    { "op": "recordTime", "label": "a:end" }
+                                ]
+                            }
+                        },
+                        {
+                            "op": "sequence",
+                            "steps": [
+                                { "op": "sleep", "millis": 10 },
+                                {
+                                    "op": "withPermits",
+                                    "semaphore": "lock",
+                                    "permits": 1,
+                                    "body": {
+                                        "op": "sequence",
+                                        "steps": [
+                                            { "op": "recordTime", "label": "b:start" },
+                                            { "op": "sleep", "millis": 100 },
+                                            { "op": "recordTime", "label": "b:end" }
+                                        ]
+                                    }
+                                }
+                            ]
+                        }
+                    ],
+                    "concurrency": "unbounded"
+                }
+            },
+            { "op": "testClockAdjust", "millis": 200 },
+            { "op": "join", "fiber": "both" }
+        ]
+    },
+    "expected": {
+        "exit": { "kind": "success" },
+        "events": ["a:start@0", "a:end@100", "b:start@100", "b:end@200"]
+    }
+}

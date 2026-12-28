@@ -1,0 +1,11 @@
+{
+    "id": "context-layer/layer-provides-its-service",
+    "description": "provideLayer builds the layer and provides its service to the body.",
+    "capabilities": ["core", "context", "layer"],
+    "program": {
+        "op": "provideLayer",
+        "layer": { "op": "layerSucceed", "service": "Config", "value": "from-layer" },
+        "body": { "op": "serviceGet", "service": "Config" }
+    },
+    "expected": { "exit": { "kind": "success", "value": "from-layer" }, "events": [] }
+}

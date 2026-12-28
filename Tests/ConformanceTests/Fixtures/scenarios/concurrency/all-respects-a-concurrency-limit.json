@@ -1,0 +1,44 @@
+{
+    "id": "concurrency/all-respects-a-concurrency-limit",
+    "description": "all with a numeric concurrency runs at most that many programs at once, starting the next as one finishes.",
+    "capabilities": ["core", "concurrency", "test-clock"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            {
+                "op": "forkChild",
+                "bind": "limited",
+                "body": {
+                    "op": "all",
+                    "programs": [
+                        {
+                            "op": "sequence",
+                            "steps": [
+                                { "op": "sleep", "millis": 100 },
+                                { "op": "recordTime", "label": "t1" }
+                            ]
+                        },
+                        {
+                            "op": "sequence",
+                            "steps": [
+                                { "op": "sleep", "millis": 150 },
+                                { "op": "recordTime", "label": "t2" }
+                            ]
+                        },
+                        {
+                            "op": "sequence",
+                            "steps": [
+                                { "op": "sleep", "millis": 100 },
+                                { "op": "recordTime", "label": "t3" }
+                            ]
+                        }
+                    ],
+                    "concurrency": 2
+                }
+            },
+            { "op": "testClockAdjust", "millis": 300 },
+            { "op": "join", "fiber": "limited" }
+        ]
+    },
+    "expected": { "exit": { "kind": "success" }, "events": ["t1@100", "t2@150", "t3@200"] }
+}

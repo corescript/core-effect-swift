@@ -1,0 +1,50 @@
+{
+    "id": "scope/release-sees-the-interruption-exit",
+    "description": "A release receives an interruption exit when the fiber using the scope is interrupted.",
+    "capabilities": ["core", "scope", "interruption"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            { "op": "deferredMake", "bind": "started" },
+            { "op": "deferredMake", "bind": "never" },
+            {
+                "op": "forkChild",
+                "bind": "child",
+                "body": {
+                    "op": "scoped",
+                    "body": {
+                        "op": "sequence",
+                        "steps": [
+                            {
+                                "op": "acquireRelease",
+                                "acquire": { "op": "recordEvent", "label": "acquire" },
+                                "release": {
+                                    "op": "if",
+                                    "condition": {
+                                        "var": "exit",
+                                        "equals": {
+                                            "kind": "failure",
+                                            "reasons": [{ "kind": "interrupt" }]
+                                        }
+                                    },
+                                    "then": { "op": "recordEvent", "label": "release:interrupted" },
+                                    "else": { "op": "recordEvent", "label": "release:other" }
+                                },
+                                "as": "exit"
+                            },
+                            { "op": "deferredSucceed", "deferred": "started", "value": null },
+                            { "op": "deferredAwait", "deferred": "never" }
+                        ]
+                    }
+                }
+            },
+            { "op": "deferredAwait", "deferred": "started" },
+            { "op": "interrupt", "fiber": "child" },
+            { "op": "recordEvent", "label": "interrupt:returned" }
+        ]
+    },
+    "expected": {
+        "exit": { "kind": "success" },
+        "events": ["acquire", "release:interrupted", "interrupt:returned"]
+    }
+}

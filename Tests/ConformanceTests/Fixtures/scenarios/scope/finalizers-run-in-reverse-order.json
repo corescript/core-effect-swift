@@ -1,0 +1,21 @@
+{
+    "id": "scope/finalizers-run-in-reverse-order",
+    "description": "Closing a scope runs its finalizers last-added first, after the body.",
+    "capabilities": ["core", "scope"],
+    "program": {
+        "op": "scoped",
+        "body": {
+            "op": "sequence",
+            "steps": [
+                { "op": "addFinalizer", "finalizer": { "op": "recordEvent", "label": "close:1" } },
+                { "op": "addFinalizer", "finalizer": { "op": "recordEvent", "label": "close:2" } },
+                { "op": "addFinalizer", "finalizer": { "op": "recordEvent", "label": "close:3" } },
+                { "op": "recordEvent", "label": "body" }
+            ]
+        }
+    },
+    "expected": {
+        "exit": { "kind": "success" },
+        "events": ["body", "close:3", "close:2", "close:1"]
+    }
+}

@@ -1,0 +1,32 @@
+{
+    "id": "schedule/repeat-spaced-waits-between-runs",
+    "description": "repeat with spaced waits the interval after each run; with times it stops after that many repetitions and succeeds with the last run's value.",
+    "capabilities": ["core", "schedule", "test-clock"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            {
+                "op": "forkChild",
+                "bind": "repeating",
+                "body": {
+                    "op": "repeat",
+                    "body": {
+                        "op": "sequence",
+                        "steps": [
+                            { "op": "recordTime", "label": "tick" },
+                            { "op": "succeed", "value": "ran" }
+                        ]
+                    },
+                    "schedule": { "op": "scheduleSpaced", "millis": 100 },
+                    "times": 2
+                }
+            },
+            { "op": "testClockAdjust", "millis": 1000 },
+            { "op": "join", "fiber": "repeating" }
+        ]
+    },
+    "expected": {
+        "exit": { "kind": "success", "value": "ran" },
+        "events": ["tick@0", "tick@100", "tick@200"]
+    }
+}

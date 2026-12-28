@@ -1,0 +1,40 @@
+{
+    "id": "interruption/restore-makes-a-region-interruptible",
+    "description": "Inside uninterruptibleMask, restore runs its body with the interruptibility outside the mask.",
+    "capabilities": ["core", "interruption"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            { "op": "deferredMake", "bind": "started" },
+            { "op": "deferredMake", "bind": "never" },
+            {
+                "op": "forkChild",
+                "bind": "child",
+                "body": {
+                    "op": "uninterruptibleMask",
+                    "body": {
+                        "op": "sequence",
+                        "steps": [
+                            { "op": "deferredSucceed", "deferred": "started", "value": null },
+                            {
+                                "op": "restore",
+                                "body": { "op": "deferredAwait", "deferred": "never" }
+                            },
+                            { "op": "recordEvent", "label": "after-restore" }
+                        ]
+                    }
+                }
+            },
+            { "op": "deferredAwait", "deferred": "started" },
+            { "op": "interrupt", "fiber": "child" },
+            { "op": "exit", "body": { "op": "join", "fiber": "child" } }
+        ]
+    },
+    "expected": {
+        "exit": {
+            "kind": "success",
+            "value": { "kind": "failure", "reasons": [{ "kind": "interrupt" }] }
+        },
+        "events": []
+    }
+}

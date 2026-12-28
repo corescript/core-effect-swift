@@ -1,0 +1,19 @@
+{
+    "id": "context-layer/reference-default-returns-after-provision",
+    "description": "Providing a reference overrides its default only inside the provided body.",
+    "capabilities": ["core", "context"],
+    "references": { "LogLevel": "info" },
+    "program": {
+        "op": "all",
+        "programs": [
+            {
+                "op": "provideService",
+                "service": "LogLevel",
+                "value": "debug",
+                "body": { "op": "referenceGet", "reference": "LogLevel" }
+            },
+            { "op": "referenceGet", "reference": "LogLevel" }
+        ]
+    },
+    "expected": { "exit": { "kind": "success", "value": ["debug", "info"] }, "events": [] }
+}

@@ -1,0 +1,41 @@
+{
+    "id": "concurrency/bounded-queue-suspends-offers-when-full",
+    "description": "Offering to a full bounded queue suspends until a take makes room.",
+    "capabilities": ["core", "concurrency"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            { "op": "queueBounded", "bind": "queue", "capacity": 1 },
+            { "op": "deferredMake", "bind": "first-offered" },
+            {
+                "op": "forkChild",
+                "bind": "producer",
+                "body": {
+                    "op": "sequence",
+                    "steps": [
+                        { "op": "queueOffer", "queue": "queue", "value": 1 },
+                        { "op": "deferredSucceed", "deferred": "first-offered", "value": null },
+                        { "op": "queueOffer", "queue": "queue", "value": 2 },
+                        { "op": "recordEvent", "label": "offered:2" }
+                    ]
+                }
+            },
+            { "op": "deferredAwait", "deferred": "first-offered" },
+            { "op": "recordEvent", "label": "taking" },
+            {
+                "op": "all",
+                "bind": "taken",
+                "programs": [
+                    { "op": "queueTake", "queue": "queue" },
+                    { "op": "queueTake", "queue": "queue" }
+                ]
+            },
+            { "op": "join", "fiber": "producer" },
+            { "op": "var", "name": "taken" }
+        ]
+    },
+    "expected": {
+        "exit": { "kind": "success", "value": [1, 2] },
+        "events": ["taking", "offered:2"]
+    }
+}

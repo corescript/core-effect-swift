@@ -1,0 +1,56 @@
+{
+    "id": "scope/async-finalizers-run-one-after-another",
+    "description": "Finalizers that suspend still run in reverse order, each after the previous one completes, before the scope closes.",
+    "capabilities": ["core", "scope", "test-clock"],
+    "program": {
+        "op": "sequence",
+        "steps": [
+            {
+                "op": "forkChild",
+                "bind": "worker",
+                "body": {
+                    "op": "sequence",
+                    "steps": [
+                        {
+                            "op": "scoped",
+                            "body": {
+                                "op": "sequence",
+                                "steps": [
+                                    {
+                                        "op": "addFinalizer",
+                                        "finalizer": {
+                                            "op": "sequence",
+                                            "steps": [
+                                                { "op": "recordEvent", "label": "a:start" },
+                                                { "op": "sleep", "millis": 100 },
+                                                { "op": "recordTime", "label": "a:end" }
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "op": "addFinalizer",
+                                        "finalizer": {
+                                            "op": "sequence",
+                                            "steps": [
+                                                { "op": "recordEvent", "label": "b:start" },
+                                                { "op": "sleep", "millis": 100 },
+                                                { "op": "recordTime", "label": "b:end" }
+                                            ]
+                                        }
+                                    }
+                                ]
+                            }
+                        },
+                        { "op": "recordTime", "label": "closed" }
+                    ]
+                }
+            },
+            { "op": "testClockAdjust", "millis": 200 },
+            { "op": "join", "fiber": "worker" }
+        ]
+    },
+    "expected": {
+        "exit": { "kind": "success" },
+        "events": ["b:start", "b:end@100", "a:start", "a:end@200", "closed@200"]
+    }
+}

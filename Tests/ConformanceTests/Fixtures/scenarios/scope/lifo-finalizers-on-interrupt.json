@@ -1,0 +1,29 @@
+{
+    "id": "scope/lifo-finalizers-on-interrupt",
+    "capabilities": ["core", "scope", "interruption", "test-clock"],
+    "program": {
+        "op": "scoped",
+        "body": {
+            "op": "sequence",
+            "steps": [
+                {
+                    "op": "acquireRelease",
+                    "acquire": { "op": "recordEvent", "label": "acquire:a" },
+                    "release": { "op": "recordEvent", "label": "release:a" }
+                },
+                {
+                    "op": "acquireRelease",
+                    "acquire": { "op": "recordEvent", "label": "acquire:b" },
+                    "release": { "op": "recordEvent", "label": "release:b" }
+                },
+                { "op": "forkChild", "bind": "worker", "body": { "op": "sleep", "millis": 1000 } },
+                { "op": "interrupt", "fiber": "worker" },
+                { "op": "recordEvent", "label": "done" }
+            ]
+        }
+    },
+    "expected": {
+        "exit": { "kind": "success" },
+        "events": ["acquire:a", "acquire:b", "done", "release:b", "release:a"]
+    }
+}
